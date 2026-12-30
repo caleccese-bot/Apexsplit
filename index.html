@@ -331,7 +331,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h3 class="text-base font-bold">Last 7 Days — Working Sets by Muscle</h3>
-            <p class="text-xs text-slate-400">Tracks weekly working set volume across muscle groups (warm-ups excluded).</p>
+            <p class="text-xs text-slate-400">Rolling 7-day working sets across your 2 logged sessions (warm-ups excluded; includes custom lifts &amp; supersets).</p>
           </div>
         </div>
         <div id="muscle-balance-bars" class="space-y-2"></div>
@@ -1859,11 +1859,14 @@
       function renderMuscleBalance() {
         const box = document.getElementById('muscle-balance-bars');
         if (!box) return;
-        const cutoff = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+        const now = new Date();
+        const cutoffDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+        const cutoff = `${cutoffDate.getFullYear()}-${String(cutoffDate.getMonth() + 1).padStart(2, '0')}-${String(cutoffDate.getDate()).padStart(2, '0')}`;
         const counts = { Chest: 0, Back: 0, Shoulders: 0, Triceps: 0, Biceps: 0, Legs: 0, Core: 0 };
         state.sessions.filter(s => s.date >= cutoff).forEach(sess => {
           collectSessionExerciseBlocks(sess).forEach(ent => {
-            const m = getExercise(ent.exerciseId).muscle || 'Other';
+            const ex = getExercise(ent.exerciseId);
+            const m = ex.muscle || 'Other';
             const workSets = (ent.sets || []).filter(s => isWorkingSet(s) && (s.done || Number(s.weight) > 0 || Number(s.reps) > 0)).length;
             if (counts[m] !== undefined) counts[m] += workSets;
           });
