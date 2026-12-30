@@ -592,6 +592,7 @@
 
       let state = loadState();
       let swapEntryIndex = null;
+      let supersetParentIndex = null;
       let openTagDrawerIdx = null;
       let calCursor = new Date();
       calCursor.setDate(1);
@@ -669,10 +670,21 @@
         toast._t = setTimeout(() => el.classList.add('hidden'), 2200);
       }
 
+      function collectSessionExerciseBlocks(sess) {
+        const blocks = [];
+        (sess.entries || []).forEach(ent => {
+          blocks.push({ exerciseId: ent.exerciseId, sets: ent.sets || [], mods: ent.mods || [], isSuperset: false });
+          (ent.supersets || []).forEach(ss => {
+            blocks.push({ exerciseId: ss.exerciseId, sets: ss.sets || [], mods: ss.mods || [], isSuperset: true, parentId: ent.exerciseId });
+          });
+        });
+        return blocks;
+      }
+
       function getExerciseHistory(exerciseId) {
         const points = [];
         state.sessions.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(sess => {
-          (sess.entries || []).forEach(ent => {
+          collectSessionExerciseBlocks(sess).forEach(ent => {
             if (ent.exerciseId === exerciseId) {
               const allSets = ent.sets || [];
               const workSets = allSets.filter(isWorkingSet);
@@ -681,7 +693,7 @@
               const totalReps = calcSets.reduce((sum, s) => sum + (Number(s.reps) || 0), 0);
               const vol = calcSets.reduce((sum, s) => sum + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0);
               const est1RM = Math.max(0, ...calcSets.map(s => epley1RM(Number(s.weight) || 0, Number(s.reps) || 0)));
-              points.push({ date: sess.date, label: sess.date.slice(5), maxW, est1RM, totalReps, vol, sets: allSets, mods: ent.mods || [] });
+              points.push({ date: sess.date, label: sess.date.slice(5), maxW, est1RM, totalReps, vol, sets: allSets, mods: ent.mods || [], isSuperset: !!ent.isSuperset });
             }
           });
         });
@@ -693,7 +705,7 @@
         let best1RM = 0;
         state.sessions.forEach(sess => {
           if (excludeSessionId && sess.id === excludeSessionId) return;
-          (sess.entries || []).forEach(ent => {
+          collectSessionExerciseBlocks(sess).forEach(ent => {
             if (ent.exerciseId === exerciseId) {
               (ent.sets || []).filter(isWorkingSet).forEach(s => {
                 const w = Number(s.weight) || 0;
@@ -711,7 +723,7 @@
       function getLastSessionSets(exerciseId) {
         const sorted = state.sessions.slice().sort((a, b) => b.date.localeCompare(a.date));
         for (const sess of sorted) {
-          const match = (sess.entries || []).find(ent => ent.exerciseId === exerciseId);
+          const match = collectSessionExerciseBlocks(sess).find(ent => ent.exerciseId === exerciseId);
           if (match && Array.isArray(match.sets) && match.sets.length) {
             return { sets: match.sets, mods: match.mods || [] };
           }
@@ -723,7 +735,7 @@
         const ex = getExercise(exerciseId);
         const priorSets = [];
         state.sessions.forEach(s => {
-          (s.entries || []).forEach(ent => {
+          collectSessionExerciseBlocks(s).forEach(ent => {
             if (ent.exerciseId === exerciseId) {
               (ent.sets || []).filter(isWorkingSet).forEach(st => {
                 if (Number(st.weight) > 0 && Number(st.reps) > 0) priorSets.push(st);
@@ -1149,8 +1161,62 @@
             setsBox.appendChild(row);
           });
 
+          const supersets = ent.supersets || [];
+          const supersetBox = document.createElement('div');
+          supersetBox.className = 'space-y-2 pt-1';
+          supersets.forEach((ss, ssIdx) => {
+            const ssEx = getExercise(ss.exerciseId);
+            const ssHist = getExerciseHistory(ss.exerciseId).length;
+            const ssCard = document.createElement('div');
+            ssCard.className = 'rounded-xl bg-purple-950/25 border border-purple-500/35 p-2.5 space-y-2';
+            ssCard.innerHTML = `
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/25 text-purple-200 border border-purple-400/40">SS ${String.fromCharCode(66 + ssIdx)}</span>
+                  <span class="text-xs font-bold text-white">${escHTML(ssEx.name)}</span>
+                  <span class="text-[10px] text-purple-300/80">${ssEx.muscle || 'Lift'}</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-trend-ex="${ss.exerciseId}" class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/30 text-[10px] font-semibold text-cyan-200">
+                    Trends${ssHist ? ` (${ssHist})` : ''}
+                  </button>
+                  <button type="button" data-ss-add-set="${eIdx},${ssIdx}" class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-semibold text-emerald-300">+ Set</button>
+                  <button type="button" data-del-ss="${eIdx},${ssIdx}" class="px-1.5 py-0.5 rounded bg-rose-950/60 text-[10px] text-rose-300">×</button>
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                ${(ss.sets || []).map((st, sIdx) => `
+                  <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-950/70 rounded-lg p-1.5 border border-slate-800/80">
+                    <span class="col-span-1 text-center font-mono text-[11px] text-purple-300">${sIdx + 1}</span>
+                    <div class="col-span-4 flex items-center gap-1">
+                      <button type="button" data-ss-step="${eIdx},${ssIdx},${sIdx},weight,-${ssEx.inc || 5}" class="w-5 h-6 rounded bg-slate-800 text-xs font-bold">−</button>
+                      <input type="number" data-ss-edit="${eIdx},${ssIdx},${sIdx},weight" placeholder="lb" value="${st.weight ?? ''}" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-0.5 text-center font-mono text-xs text-white num" />
+                      <button type="button" data-ss-step="${eIdx},${ssIdx},${sIdx},weight,${ssEx.inc || 5}" class="w-5 h-6 rounded bg-slate-800 text-xs font-bold">+</button>
+                    </div>
+                    <div class="col-span-3 flex items-center gap-1">
+                      <button type="button" data-ss-step="${eIdx},${ssIdx},${sIdx},reps,-1" class="w-5 h-6 rounded bg-slate-800 text-xs font-bold">−</button>
+                      <input type="number" data-ss-edit="${eIdx},${ssIdx},${sIdx},reps" placeholder="reps" value="${st.reps ?? ''}" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-0.5 text-center font-mono text-xs text-white num" />
+                      <button type="button" data-ss-step="${eIdx},${ssIdx},${sIdx},reps,1" class="w-5 h-6 rounded bg-slate-800 text-xs font-bold">+</button>
+                    </div>
+                    <div class="col-span-2">
+                      <select data-ss-effort="${eIdx},${ssIdx},${sIdx}" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-0.5 text-[10px] text-slate-200">
+                        ${EFFORTS.map(ef => `<option value="${ef}" ${st.effort === ef ? 'selected' : ''}>${ef}</option>`).join('')}
+                      </select>
+                    </div>
+                    <div class="col-span-2 flex justify-end">
+                      <button type="button" data-ss-done="${eIdx},${ssIdx},${sIdx}" class="px-2 py-1 rounded text-[10px] font-bold ${
+                        st.done ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700'
+                      }">${st.done ? '✓' : 'Log'}</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `;
+            supersetBox.appendChild(ssCard);
+          });
+
           const footerActions = document.createElement('div');
-          footerActions.className = 'flex gap-2';
+          footerActions.className = 'flex gap-2 flex-wrap';
           footerActions.innerHTML = `
             <button type="button" data-add-set="${eIdx}" class="flex-1 py-1.5 rounded-xl border border-dashed border-slate-700 text-xs text-slate-300 hover:border-emerald-400/50">
               + Add Set
@@ -1158,18 +1224,13 @@
             <button type="button" data-copy-prev-set="${eIdx}" class="px-3 py-1.5 rounded-xl border border-slate-800 bg-slate-950/60 text-xs font-semibold text-cyan-300 hover:border-cyan-500/40">
               Copy Prev
             </button>
-            ${eIdx < state.draftEntries.length - 1 ? `
-              <button type="button" data-toggle-superset="${eIdx}" class="px-3 py-1.5 rounded-xl border text-xs font-semibold ${
-                ent.supersetWithNext
-                  ? 'bg-purple-500/20 border-purple-500/50 text-purple-200'
-                  : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-purple-200'
-              }">
-                ${ent.supersetWithNext ? 'Superset Linked ↓' : 'Link Superset ↓'}
-              </button>
-            ` : ''}
+            <button type="button" data-add-superset="${eIdx}" class="px-3 py-1.5 rounded-xl border border-purple-500/40 bg-purple-500/15 hover:bg-purple-500/25 text-xs font-semibold text-purple-200">
+              + Superset${supersets.length ? ` (${supersets.length})` : ''}
+            </button>
           `;
 
           card.appendChild(setsBox);
+          card.appendChild(supersetBox);
           card.appendChild(footerActions);
           list.appendChild(card);
         });
@@ -1267,10 +1328,72 @@
           });
         });
 
-        list.querySelectorAll('[data-toggle-superset]').forEach(btn => {
+        list.querySelectorAll('[data-add-superset]').forEach(btn => {
           btn.addEventListener('click', () => {
-            const eIdx = Number(btn.dataset.toggleSuperset);
-            state.draftEntries[eIdx].supersetWithNext = !state.draftEntries[eIdx].supersetWithNext;
+            supersetParentIndex = Number(btn.dataset.addSuperset);
+            swapEntryIndex = null;
+            openPicker(false);
+          });
+        });
+
+        list.querySelectorAll('[data-del-ss]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [eIdx, ssIdx] = btn.dataset.delSs.split(',').map(Number);
+            state.draftEntries[eIdx].supersets.splice(ssIdx, 1);
+            saveState();
+            renderWorkout();
+          });
+        });
+
+        list.querySelectorAll('[data-ss-add-set]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [eIdx, ssIdx] = btn.dataset.ssAddSet.split(',').map(Number);
+            const ss = state.draftEntries[eIdx].supersets[ssIdx];
+            const prev = ss.sets[ss.sets.length - 1];
+            ss.sets.push({ setType: 'work', weight: prev ? prev.weight : '', reps: prev ? prev.reps : '', effort: prev ? prev.effort : 'Good', done: false });
+            saveState();
+            renderWorkout();
+          });
+        });
+
+        list.querySelectorAll('[data-ss-step]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [eIdx, ssIdx, sIdx, field, delta] = btn.dataset.ssStep.split(',');
+            const st = state.draftEntries[Number(eIdx)].supersets[Number(ssIdx)].sets[Number(sIdx)];
+            st[field] = Math.max(0, (Number(st[field]) || 0) + Number(delta));
+            saveState();
+            renderWorkout();
+          });
+        });
+
+        list.querySelectorAll('[data-ss-edit]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const [eIdx, ssIdx, sIdx, field] = inp.dataset.ssEdit.split(',');
+            state.draftEntries[Number(eIdx)].supersets[Number(ssIdx)].sets[Number(sIdx)][field] = inp.value === '' ? '' : Math.max(0, Number(inp.value) || 0);
+            saveState();
+            renderWorkout();
+          });
+        });
+
+        list.querySelectorAll('[data-ss-effort]').forEach(sel => {
+          sel.addEventListener('change', () => {
+            const [eIdx, ssIdx, sIdx] = sel.dataset.ssEffort.split(',');
+            state.draftEntries[Number(eIdx)].supersets[Number(ssIdx)].sets[Number(sIdx)].effort = sel.value;
+            saveState();
+            renderWorkout();
+          });
+        });
+
+        list.querySelectorAll('[data-ss-done]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [eIdx, ssIdx, sIdx] = btn.dataset.ssDone.split(',').map(Number);
+            const ent = state.draftEntries[eIdx];
+            const st = ent.supersets[ssIdx].sets[sIdx];
+            st.done = !st.done;
+            if (st.done && isWorkingSet(st)) {
+              const exRest = (state.exerciseRestSec && state.exerciseRestSec[ent.exerciseId]) || state.settings.restSec || 90;
+              startRestTimer(exRest);
+            }
             saveState();
             renderWorkout();
           });
@@ -1610,6 +1733,11 @@
               </div>
             `;
           }).join('');
+          const ssHTML = (ent.supersets || []).map((ss, ssIdx) => {
+            const ssEx = getExercise(ss.exerciseId);
+            const ssSets = (ss.sets || []).map(st => `<span class="inline-block font-mono text-[10px] px-1.5 py-0.5 rounded bg-purple-950/60 border border-purple-500/30 text-purple-200 mr-1 mb-1">${st.weight || 0}×${st.reps || 0} (${st.effort})</span>`).join('');
+            return `<div class="mt-1.5 pl-2.5 border-l-2 border-purple-500/50 text-[11px]"><span class="font-semibold text-purple-200">SS ${String.fromCharCode(66 + ssIdx)}: ${escHTML(ssEx.name)}</span><div>${ssSets}</div></div>`;
+          }).join('');
           return `
             <div class="rounded-xl bg-slate-950/60 border border-slate-800/80 p-2.5 space-y-1">
               <div class="flex items-center gap-1.5 flex-wrap">
@@ -1617,6 +1745,7 @@
                 ${modBadges}
               </div>
               <div>${setsHTML}</div>
+              ${ssHTML}
             </div>
           `;
         }).join('');
@@ -1699,6 +1828,17 @@
               exerciseId: ent.exerciseId,
               mods: [...(ent.mods || [])],
               supersetWithNext: !!ent.supersetWithNext,
+              supersets: (ent.supersets || []).map(ss => ({
+                exerciseId: ss.exerciseId,
+                mods: [...(ss.mods || [])],
+                sets: (ss.sets || []).map(st => ({
+                  setType: st.setType || 'work',
+                  weight: st.weight ?? '',
+                  reps: st.reps ?? '',
+                  effort: st.effort || 'Good',
+                  done: false
+                }))
+              })),
               seq: null,
               sets: (ent.sets || []).map(st => ({
                 setType: st.setType || 'work',
@@ -1722,7 +1862,7 @@
         const cutoff = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
         const counts = { Chest: 0, Back: 0, Shoulders: 0, Triceps: 0, Biceps: 0, Legs: 0, Core: 0 };
         state.sessions.filter(s => s.date >= cutoff).forEach(sess => {
-          (sess.entries || []).forEach(ent => {
+          collectSessionExerciseBlocks(sess).forEach(ent => {
             const m = getExercise(ent.exerciseId).muscle || 'Other';
             const workSets = (ent.sets || []).filter(s => isWorkingSet(s) && (s.done || Number(s.weight) > 0 || Number(s.reps) > 0)).length;
             if (counts[m] !== undefined) counts[m] += workSets;
@@ -1805,7 +1945,7 @@
 
       function openPicker(isSwap) {
         const modal = document.getElementById('picker-modal');
-        document.getElementById('picker-title').textContent = isSwap ? 'Swap Exercise' : 'Add Exercise (Any Order)';
+        document.getElementById('picker-title').textContent = isSwap ? 'Swap Exercise' : (supersetParentIndex !== null ? 'Add Superset Exercise' : 'Add Exercise (Any Order)');
         modal.classList.remove('hidden');
         const list = document.getElementById('picker-list');
         const q = (document.getElementById('picker-search').value || '').toLowerCase();
@@ -1832,11 +1972,9 @@
             }
             const hint = computeAdaptiveHint(exId, state.draftEntries.length);
             const last = getLastSessionSets(exId);
-            state.draftEntries.push({
+            const newBlock = {
               exerciseId: exId,
               mods: last ? [...(last.mods || [])] : [],
-              supersetWithNext: false,
-              seq: null,
               sets: [{
                 setType: 'work',
                 weight: hint ? hint.weight : '',
@@ -1844,7 +1982,19 @@
                 effort: 'Good',
                 done: false
               }]
-            });
+            };
+            if (supersetParentIndex !== null && state.draftEntries[supersetParentIndex]) {
+              const parent = state.draftEntries[supersetParentIndex];
+              parent.supersets = parent.supersets || [];
+              parent.supersets.push(newBlock);
+              supersetParentIndex = null;
+              saveState();
+              modal.classList.add('hidden');
+              renderWorkout();
+              toast('Added superset');
+              return;
+            }
+            state.draftEntries.push(Object.assign({ supersetWithNext: false, supersets: [], seq: null }, newBlock));
             saveState();
             modal.classList.add('hidden');
             renderWorkout();
@@ -1969,6 +2119,7 @@
       });
       document.getElementById('close-picker').addEventListener('click', () => {
         swapEntryIndex = null;
+        supersetParentIndex = null;
         document.getElementById('picker-modal').classList.add('hidden');
       });
       document.getElementById('picker-search').addEventListener('input', () => openPicker(swapEntryIndex !== null));
@@ -2015,8 +2166,13 @@
 
       document.getElementById('btn-confirm-end-workout').addEventListener('click', () => {
         const entries = state.draftEntries
-          .filter(e => (e.sets || []).some(s => s.done || Number(s.weight) > 0 || Number(s.reps) > 0))
-          .map((e, i) => ({ ...e, seq: e.seq || i + 1 }));
+          .filter(e => (e.sets || []).some(s => s.done || Number(s.weight) > 0 || Number(s.reps) > 0) ||
+            (e.supersets || []).some(ss => (ss.sets || []).some(s => s.done || Number(s.weight) > 0 || Number(s.reps) > 0)))
+          .map((e, i) => ({
+            ...e,
+            seq: e.seq || i + 1,
+            supersets: (e.supersets || []).filter(ss => (ss.sets || []).some(s => s.done || Number(s.weight) > 0 || Number(s.reps) > 0))
+          }));
         const cardio = (state.draftCardio || []).filter(c => Number(c.minutes) > 0);
 
         if (entries.length || cardio.length) {
