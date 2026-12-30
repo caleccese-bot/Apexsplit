@@ -653,6 +653,14 @@
         return Math.round(weight * (1 + reps / 30));
       }
 
+      function escHTML(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
       function toast(msg) {
         const el = document.getElementById('toast');
         el.textContent = msg;
@@ -840,7 +848,7 @@
             <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 flex flex-col justify-between gap-2.5">
               <div>
                 <div class="flex items-center justify-between gap-2">
-                  <h4 class="text-sm font-bold text-white truncate">${rt.name}</h4>
+                  <h4 class="text-sm font-bold text-white truncate">${escHTML(rt.name)}</h4>
                   <button type="button" data-del-routine="${rt.id}" class="text-[11px] text-slate-500 hover:text-rose-300 px-1" title="Delete routine">×</button>
                 </div>
                 <p class="text-[11px] text-slate-400 line-clamp-2 mt-1">${names}${extra}</p>
@@ -884,40 +892,7 @@
               };
             });
             saveState();
-            function renderCheckInCard() {
-        const latest = (state.checkIns || []).slice().sort((a, b) => b.date.localeCompare(a.date))[0];
-        const wt = latest ? latest.weightLb : ((state.profile && state.profile.weightLb) || 215);
-        const prot = latest ? latest.proteinG : ((state.profile && state.profile.proteinTargetG) || 150);
-        const wInp = document.getElementById('checkin-weight');
-        const pInp = document.getElementById('checkin-protein');
-        const stEl = document.getElementById('checkin-status');
-        const noteEl = document.getElementById('checkin-rec-note');
-        if (wInp && !wInp.value) wInp.value = wt;
-        if (pInp && !pInp.value) pInp.value = prot;
-        if (stEl) stEl.textContent = `${wt} lb • ${prot}g P`;
-        if (noteEl) {
-          const target = (state.profile && state.profile.targetWeightLb) || 200;
-          const lowP = wt > 0 && prot > 0 && prot < wt * 0.65;
-          noteEl.textContent = lowP
-            ? `Protein is below 0.65× bodyweight (${wt} lb) — adaptive overload is applying a recovery guard.`
-            : `Target ${target} lb cut • Protein supports full adaptive overload progression.`;
-        }
-      }
-
-      document.getElementById('btn-save-checkin').addEventListener('click', () => {
-        const wt = Number(document.getElementById('checkin-weight').value) || 0;
-        const prot = Number(document.getElementById('checkin-protein').value) || 0;
-        if (!wt && !prot) return;
-        const today = new Date().toISOString().slice(0, 10);
-        state.checkIns = (state.checkIns || []).filter(c => c.date !== today);
-        state.checkIns.push({ date: today, weightLb: wt || 215, proteinG: prot || 150 });
-        state.profile = Object.assign(state.profile || {}, { weightLb: wt || 215, proteinTargetG: prot || 150 });
-        saveState();
-        renderCheckInCard();
-        toast('Check-in saved');
-      });
-
-      renderWorkout();
+            renderWorkout();
             toast(`Loaded ${rt.name}`);
           });
         });
@@ -1023,7 +998,7 @@
             (ent.supersetWithNext || isLinkedToPrev ? 'border-purple-500/40' : 'border-slate-800');
 
           const header = document.createElement('div');
-          header.className = 'flex items-start justify-between gap-2';
+          header.className = 'flex flex-col gap-2';
           header.innerHTML = `
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
@@ -1036,7 +1011,7 @@
               </div>
               ${hint ? `<p class="text-[11px] text-emerald-300/90 mt-1">Rec: <strong>${hint.weight} lb × ${hint.reps}</strong> <span class="text-slate-400">(${hint.reason})</span></p>` : ''}
             </div>
-            <div class="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+            <div class="flex items-center gap-1 flex-wrap">
               <button type="button" data-trend-ex="${ent.exerciseId}" class="px-2 py-1 rounded bg-cyan-950/80 border border-cyan-500/30 text-[11px] font-semibold text-cyan-200">
                 Trends${histCount ? ` (${histCount})` : ''}
               </button>
@@ -1096,7 +1071,7 @@
           // Persistent Pinned Note (Seat height, pin setting, form cues)
           const noteWrap = document.createElement('div');
           noteWrap.innerHTML = `
-            <input type="text" data-pinned-note="${ent.exerciseId}" value="${pinnedNote.replace(/"/g, '&quot;')}" placeholder="Pinned note (persists every session: e.g. Seat #4, neutral grip, 2s pause)..." class="w-full rounded-xl bg-slate-950/60 border border-slate-800/90 focus:border-cyan-500/50 px-3 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-500 outline-none" />
+            <input type="text" data-pinned-note="${ent.exerciseId}" value="${escHTML(pinnedNote)}" placeholder="Pinned note (persists every session: e.g. Seat #4, neutral grip, 2s pause)..." class="w-full rounded-xl bg-slate-950/60 border border-slate-800/90 focus:border-cyan-500/50 px-3 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-500 outline-none" />
           `;
           card.appendChild(noteWrap);
 
@@ -1466,7 +1441,7 @@
         totalEl.textContent = `${totalMin} min`;
         list.innerHTML = items.map((c, idx) => `
           <div class="flex items-center justify-between rounded-xl bg-slate-950/70 border border-slate-800 px-3 py-2 text-xs">
-            <span class="font-semibold text-white">${c.type || 'Cardio'}</span>
+            <span class="font-semibold text-white">${escHTML(c.type || 'Cardio')}</span>
             <div class="flex items-center gap-2">
               <span class="font-mono text-cyan-300 num">${c.minutes} min</span>
               <button type="button" data-del-cardio="${idx}" class="text-rose-300 font-bold px-1">×</button>
@@ -1667,7 +1642,7 @@
             </div>
             <div class="space-y-2">${entriesHTML}${cardioHTML}</div>
             <div class="flex items-center justify-between gap-2 pt-1">
-              <input type="text" data-sess-note="${sess.id}" value="${((state.sessionNotes && state.sessionNotes[sess.id]) || '').replace(/"/g, '&quot;')}" placeholder="Session note (energy, sleep, soreness)..." class="flex-1 rounded-lg bg-slate-950/70 border border-slate-800 px-2.5 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-500" />
+              <input type="text" data-sess-note="${sess.id}" value="${escHTML((state.sessionNotes && state.sessionNotes[sess.id]) || '')}" placeholder="Session note (energy, sleep, soreness)..." class="flex-1 rounded-lg bg-slate-950/70 border border-slate-800 px-2.5 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-500" />
               <button type="button" data-dup-session="${sess.id}" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-400 text-emerald-300 hover:text-slate-950 border border-emerald-500/30 shrink-0">
                 Duplicate
               </button>
@@ -2136,8 +2111,9 @@
       document.getElementById('btn-wipe-all').addEventListener('click', () => {
         clearInterval(elapsedInterval);
         state = buildEmptyState();
+        document.getElementById('checkin-weight').value = '';
+        document.getElementById('checkin-protein').value = '';
         saveState();
-        renderWorkout();
         renderTabs();
         toast('All data wiped');
       });
@@ -2162,7 +2138,39 @@
       document.getElementById('plate-target-input').addEventListener('input', updatePlateCalc);
       document.getElementById('plate-bar-select').addEventListener('change', updatePlateCalc);
 
-      renderWorkout();
+      function renderCheckInCard() {
+              const latest = (state.checkIns || []).slice().sort((a, b) => b.date.localeCompare(a.date))[0];
+              const wt = latest ? latest.weightLb : ((state.profile && state.profile.weightLb) || 215);
+              const prot = latest ? latest.proteinG : ((state.profile && state.profile.proteinTargetG) || 150);
+              const wInp = document.getElementById('checkin-weight');
+              const pInp = document.getElementById('checkin-protein');
+              const stEl = document.getElementById('checkin-status');
+              const noteEl = document.getElementById('checkin-rec-note');
+              if (wInp && !wInp.value) wInp.value = wt;
+              if (pInp && !pInp.value) pInp.value = prot;
+              if (stEl) stEl.textContent = `${wt} lb • ${prot}g P`;
+              if (noteEl) {
+                const target = (state.profile && state.profile.targetWeightLb) || 200;
+                const lowP = wt > 0 && prot > 0 && prot < wt * 0.65;
+                noteEl.textContent = lowP
+                  ? `Protein is below 0.65× bodyweight (${wt} lb) — adaptive overload is applying a recovery guard.`
+                  : `Target ${target} lb cut • Protein supports full adaptive overload progression.`;
+              }
+            }
+
+            document.getElementById('btn-save-checkin').addEventListener('click', () => {
+              const wt = Number(document.getElementById('checkin-weight').value) || 0;
+              const prot = Number(document.getElementById('checkin-protein').value) || 0;
+              if (!wt && !prot) return;
+              const today = new Date().toISOString().slice(0, 10);
+              state.checkIns = (state.checkIns || []).filter(c => c.date !== today);
+              state.checkIns.push({ date: today, weightLb: wt || 215, proteinG: prot || 150 });
+              state.profile = Object.assign(state.profile || {}, { weightLb: wt || 215, proteinTargetG: prot || 150 });
+              saveState();
+              renderCheckInCard();
+              toast('Check-in saved');
+            });
+
       renderTabs();
     })();
   </script>
