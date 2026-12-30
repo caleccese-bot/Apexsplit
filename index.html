@@ -3,1851 +3,356 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f17" />
   <title>ApexSplit — Personal Workout Tracker</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js for Progress Analytics -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <!-- Inter & JetBrains Mono Fonts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <script>
+    window.addEventListener('error', function (e) {
+      var banner = document.getElementById('js-error-banner');
+      if (banner) {
+        banner.classList.remove('hidden');
+        banner.textContent = 'JS Error: ' + e.message + (e.lineno ? ' (line ' + e.lineno + ')' : '');
+      }
+    });
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            obsidian: '#0B0F19',
-            surface: '#111827',
-            card: '#161F30',
-            borderSubtle: '#232F46',
-            limeAccent: '#A3E635',
-            cyanAccent: '#22D3EE',
-          },
-        },
-      },
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
     };
   </script>
-
   <style>
     body {
-      background-color: #0B0F19;
-      color: #F3F4F6;
+      background: #0b0f17;
+      color: #f1f5f9;
       -webkit-tap-highlight-color: transparent;
+      padding-bottom: 5.5rem;
     }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0B0F19; }
-    ::-webkit-scrollbar-thumb { background: #232F46; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #334155; }
-    input[type='number']::-webkit-inner-spin-button,
-    input[type='number']::-webkit-outer-spin-button {
+    .glass {
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(14px);
+    }
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
       -webkit-appearance: none;
       margin: 0;
     }
-    input[type='number'] { -moz-appearance: textfield; }
-    .tab-content { animation: fadeIn 0.2s ease-out; }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .cal-day-selected {
-      box-shadow: 0 0 0 2px #A3E635;
+    input[type="number"] {
+      -moz-appearance: textfield;
     }
   </style>
 </head>
-<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-limeAccent selection:text-obsidian">
-
-  <!-- ==================== ONBOARDING / INTRO SETUP OVERLAY ==================== -->
-  <div id="onboardingOverlay" class="fixed inset-0 z-50 bg-obsidian/98 backdrop-blur-md overflow-y-auto hidden">
-    <div class="max-w-lg mx-auto px-4 py-8 min-h-screen flex flex-col justify-center">
-      <div class="bg-card border border-borderSubtle rounded-3xl p-6 shadow-2xl space-y-6">
-        <!-- Brand -->
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-limeAccent to-cyanAccent flex items-center justify-center shadow-lg shadow-limeAccent/20">
-              <svg class="w-5 h-5 text-obsidian" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h2m14 0h2M7 6v12M17 6v12M7 12h10" />
-              </svg>
-            </div>
-            <div>
-              <h1 class="text-lg font-extrabold tracking-tight leading-none">APEX<span class="text-limeAccent">SPLIT</span></h1>
-              <p class="text-[11px] text-slate-400 font-medium">Personal Setup Wizard</p>
-            </div>
-          </div>
-          <button onclick="skipOnboardingWithDemo()" class="text-xs font-semibold text-cyanAccent hover:underline">
-            Skip & Load Demo Data
-          </button>
-        </div>
-
-        <!-- Step Indicator -->
-        <div class="flex items-center gap-2">
-          <div id="obStepBar1" class="h-1.5 flex-1 rounded-full bg-limeAccent transition"></div>
-          <div id="obStepBar2" class="h-1.5 flex-1 rounded-full bg-borderSubtle transition"></div>
-        </div>
-
-        <!-- STEP 1: Lift Benchmarks -->
-        <div id="obStep1" class="space-y-4">
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-limeAccent">Step 1 of 2</p>
-            <h2 class="text-xl font-extrabold text-white mt-0.5">Log Current Lift Benchmarks</h2>
-            <p class="text-xs text-slate-400 mt-1">Enter your approximate working weight and reps for a few core lifts. This seeds your Epley 1RM baselines and smart Next Target recommendations.</p>
-          </div>
-          <div class="space-y-2.5 max-h-[42vh] overflow-y-auto pr-1" id="obBenchmarkList">
-            <!-- Populated by JS -->
-          </div>
-          <button onclick="goToOnboardingStep(2)" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-limeAccent to-cyanAccent text-obsidian font-extrabold text-sm tracking-wide hover:opacity-95 transition">
-            Next: Workout Preferences →
-          </button>
-        </div>
-
-        <!-- STEP 2: Workout Structure & 5th Day -->
-        <div id="obStep2" class="space-y-4 hidden">
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-cyanAccent">Step 2 of 2</p>
-            <h2 class="text-xl font-extrabold text-white mt-0.5">Your Typical Workout Setup</h2>
-            <p class="text-xs text-slate-400 mt-1">Tell us what a normal session looks like so new exercises default to your style.</p>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1">Default Sets / Lift</label>
-              <input type="number" id="obDefaultSets" value="3" min="1" max="8" class="w-full bg-surface border border-borderSubtle rounded-xl px-3 py-2.5 text-sm font-mono font-bold text-white focus:outline-none focus:border-limeAccent" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1">Default Rest Timer</label>
-              <select id="obDefaultRest" class="w-full bg-surface border border-borderSubtle rounded-xl px-3 py-2.5 text-sm font-mono font-bold text-white focus:outline-none focus:border-limeAccent">
-                <option value="60">60 sec</option>
-                <option value="90" selected>90 sec</option>
-                <option value="120">120 sec</option>
-                <option value="150">150 sec</option>
-                <option value="180">180 sec</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1">Typical Min Reps</label>
-              <input type="number" id="obMinReps" value="8" min="3" max="20" class="w-full bg-surface border border-borderSubtle rounded-xl px-3 py-2.5 text-sm font-mono font-bold text-white focus:outline-none focus:border-cyanAccent" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1">Typical Max Reps</label>
-              <input type="number" id="obMaxReps" value="12" min="5" max="30" class="w-full bg-surface border border-borderSubtle rounded-xl px-3 py-2.5 text-sm font-mono font-bold text-white focus:outline-none focus:border-cyanAccent" />
-            </div>
-          </div>
-
-          <div class="bg-surface border border-borderSubtle rounded-2xl p-3.5 space-y-2.5">
-            <label class="flex items-center justify-between cursor-pointer">
-              <div>
-                <p class="text-xs font-bold text-white">Enable 5th Day / Bonus Workout?</p>
-                <p class="text-[11px] text-slate-400">Add an extra flexible day when you hit the gym 5x/week.</p>
-              </div>
-              <input type="checkbox" id="obEnableDay5" onchange="toggleObDay5Field()" class="w-5 h-5 accent-limeAccent rounded" />
-            </label>
-            <div id="obDay5FocusWrap" class="hidden pt-1">
-              <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Day 5 Focus Name</label>
-              <input type="text" id="obDay5Name" value="Arms & Core" placeholder="e.g., Arms & Core, Full Body, Cardio" class="w-full bg-obsidian border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyanAccent" />
-            </div>
-          </div>
-
-          <div class="flex gap-2 pt-1">
-            <button onclick="goToOnboardingStep(1)" class="px-4 py-3.5 rounded-2xl bg-surface border border-borderSubtle text-xs font-bold text-slate-300">← Back</button>
-            <button onclick="completeOnboarding()" class="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-limeAccent to-cyanAccent text-obsidian font-extrabold text-sm tracking-wide hover:opacity-95 transition">
-              Save Setup & Start Training
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+<body class="min-h-screen antialiased selection:bg-emerald-400/30 selection:text-emerald-200">
+  <div id="js-error-banner" class="hidden fixed top-0 inset-x-0 z-[100] bg-rose-950/95 border-b border-rose-500/50 text-rose-200 text-xs px-4 py-2 font-mono"></div>
 
   <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-obsidian/90 backdrop-blur-md border-b border-borderSubtle px-4 py-3">
-    <div class="max-w-3xl mx-auto flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-limeAccent to-cyanAccent flex items-center justify-center shadow-lg shadow-limeAccent/20">
-          <svg class="w-5 h-5 text-obsidian" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h2m14 0h2M7 6v12M17 6v12M7 12h10" />
-          </svg>
+  <header class="sticky top-0 z-30 glass border-b border-slate-800/90">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 text-slate-950 font-extrabold flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/20">
+          A
         </div>
-        <div>
-          <h1 class="text-base font-extrabold tracking-tight leading-none">APEX<span class="text-limeAccent">SPLIT</span></h1>
-          <p class="text-[11px] text-slate-400 font-medium tracking-wide" id="headerSubtitle">PLANET FITNESS 4-DAY</p>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight truncate">ApexSplit</h1>
+            <span id="streak-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
+              0 Wk Streak
+            </span>
+          </div>
+          <p id="header-subtitle" class="text-[11px] text-slate-400 truncate">Planet Fitness Split • Adaptive Overload</p>
         </div>
       </div>
-
-      <div class="flex items-center gap-2">
-        <div id="headerStreakBadge" class="flex items-center gap-1.5 bg-card border border-borderSubtle px-3 py-1.5 rounded-full">
-          <span class="text-sm">🔥</span>
-          <span class="font-mono text-xs font-bold text-limeAccent" id="streakCountText">4 Wk Streak</span>
-        </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-open-intro" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition">
+          Setup
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- Main App Container -->
-  <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-4 pb-28">
-
-    <!-- ==================== TAB 1: WORKOUT LOGGER (Build-As-You-Go) ==================== -->
-    <section id="tab-workout" class="tab-content space-y-4">
-      <!-- Split Day Selector + Quick Add Day -->
-      <div class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 items-center" id="splitSelector">
-        <!-- Populated by JS -->
+  <!-- Rest Timer Bar -->
+  <div id="rest-timer-bar" class="hidden sticky top-[61px] z-20 bg-emerald-950/95 border-b border-emerald-500/40 backdrop-blur">
+    <div class="max-w-3xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-xs font-medium text-emerald-200">Rest Timer</span>
+        <span id="rest-timer-display" class="font-mono text-sm font-bold text-white num">01:30</span>
       </div>
-
-      <!-- Active Split Banner -->
-      <div class="bg-gradient-to-r from-card to-surface border border-borderSubtle rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full" id="activeSplitDot"></span>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-cyanAccent" id="activeSplitSubtitle">Split Day 1</p>
-          </div>
-          <h2 class="text-xl font-extrabold text-white mt-0.5" id="activeSplitTitle">Chest & Triceps</h2>
-          <p class="text-xs text-slate-400 mt-0.5" id="lastTrainedLabel">Last trained: 3 days ago</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button onclick="openLibraryModal()" class="px-3 py-2 rounded-xl bg-limeAccent/15 hover:bg-limeAccent/25 border border-limeAccent/40 text-xs font-bold text-limeAccent transition flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            Add Exercise
-          </button>
-        </div>
-      </div>
-
-      <!-- Live Session Sequence Strip -->
-      <div class="bg-card/80 border border-borderSubtle rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Live Sequence:</span>
-          <div id="liveSequenceChips" class="flex flex-wrap gap-1.5 text-[11px]">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-        <button onclick="loadSplitTemplateIntoQueue()" class="text-[11px] font-semibold text-cyanAccent hover:underline shrink-0">
-          Load Suggested Split
-        </button>
-      </div>
-
-      <!-- Exercise Cards Container (Dynamic Queue) -->
-      <div id="exerciseListContainer" class="space-y-4">
-        <!-- Populated by JS -->
-      </div>
-
-      <!-- Empty Queue Helper -->
-      <div id="emptyQueueCard" class="hidden bg-card border border-dashed border-borderSubtle rounded-2xl p-6 text-center space-y-3">
-        <p class="text-sm font-bold text-white">Build your workout as you go</p>
-        <p class="text-xs text-slate-400 max-w-sm mx-auto">Add exercises in any order from the library as machines open up, or load your suggested split template to start.</p>
-        <div class="flex justify-center gap-2 pt-1">
-          <button onclick="openLibraryModal()" class="px-4 py-2.5 rounded-xl bg-limeAccent text-obsidian text-xs font-extrabold">+ Add Exercise</button>
-          <button onclick="loadSplitTemplateIntoQueue()" class="px-4 py-2.5 rounded-xl bg-surface border border-borderSubtle text-slate-200 text-xs font-bold">Load Split Template</button>
-        </div>
-      </div>
-
-      <!-- Finish Workout Action -->
-      <div class="pt-2">
-        <button id="finishWorkoutBtn" onclick="finishWorkout()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-limeAccent to-cyanAccent text-obsidian font-extrabold text-base tracking-wide shadow-lg shadow-limeAccent/20 hover:opacity-95 active:scale-[0.99] transition flex items-center justify-center gap-2">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-          FINISH & SAVE WORKOUT
-        </button>
-        <p class="text-center text-[11px] text-slate-500 mt-2">Saves exact exercise sequence, timestamps & recalculates next week's targets.</p>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: INTERACTIVE CALENDAR ==================== -->
-    <section id="tab-calendar" class="tab-content hidden space-y-4">
-      <!-- Monthly Calendar Card -->
-      <div class="bg-card border border-borderSubtle rounded-2xl p-4 space-y-4">
-        <div class="flex items-center justify-between">
-          <button onclick="changeCalendarMonth(-1)" class="w-9 h-9 rounded-xl bg-surface border border-borderSubtle flex items-center justify-center text-slate-200 hover:border-cyanAccent transition">‹</button>
-          <div class="text-center">
-            <h2 class="text-base font-extrabold text-white" id="calendarMonthLabel">December 2026</h2>
-            <p class="text-[11px] text-slate-400" id="calendarMonthStats">0 workouts logged this month</p>
-          </div>
-          <button onclick="changeCalendarMonth(1)" class="w-9 h-9 rounded-xl bg-surface border border-borderSubtle flex items-center justify-center text-slate-200 hover:border-cyanAccent transition">›</button>
-        </div>
-
-        <!-- Day-of-Week Header -->
-        <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500">
-          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
-        </div>
-
-        <!-- Calendar Grid -->
-        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5">
-          <!-- Populated by JS -->
-        </div>
-
-        <!-- Legend -->
-        <div id="calendarLegend" class="flex flex-wrap gap-2 pt-2 border-t border-borderSubtle/60 text-[10px] text-slate-400">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-
-      <!-- Selected Day Breakdown Drawer/Card -->
-      <div id="calendarDayDetail" class="space-y-3">
-        <!-- Populated by JS -->
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: PROGRESS & HISTORY ==================== -->
-    <section id="tab-progress" class="tab-content hidden space-y-5">
-      <!-- Summary KPI Row -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <div class="bg-card border border-borderSubtle rounded-2xl p-3.5">
-          <p class="text-[11px] font-medium text-slate-400 uppercase">This Week Volume</p>
-          <p class="font-mono text-xl font-bold text-limeAccent mt-1" id="kpiWeekVolume">0 lbs</p>
-        </div>
-        <div class="bg-card border border-borderSubtle rounded-2xl p-3.5">
-          <p class="text-[11px] font-medium text-slate-400 uppercase">Total Sessions</p>
-          <p class="font-mono text-xl font-bold text-cyanAccent mt-1" id="kpiTotalSessions">0</p>
-        </div>
-        <div class="bg-card border border-borderSubtle rounded-2xl p-3.5 col-span-2 sm:col-span-1">
-          <p class="text-[11px] font-medium text-slate-400 uppercase">Current Streak</p>
-          <p class="font-mono text-xl font-bold text-white mt-1" id="kpiStreak">0 Wks</p>
-        </div>
-      </div>
-
-      <!-- Exercise Progression Chart -->
-      <div class="bg-card border border-borderSubtle rounded-2xl p-4 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-bold text-white">Exercise Weight & Reps Trends</h3>
-            <p class="text-[11px] text-slate-400">Epley 1RM, Top Set Weight & Rep volume over time</p>
-          </div>
-          <select id="chartExerciseSelect" onchange="renderProgressChart()" class="bg-surface border border-borderSubtle text-slate-100 text-xs font-medium rounded-xl px-3 py-2 focus:outline-none focus:border-cyanAccent">
-            <!-- Populated by JS -->
-          </select>
-        </div>
-
-        <!-- Exercise-Specific KPI Row -->
-        <div id="exerciseStatsRow" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-          <!-- Populated by JS -->
-        </div>
-
-        <!-- Chart A: Top Set Weight & Est. 1RM -->
-        <div class="space-y-1">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Top Set Weight (lbs) & Estimated 1RM</p>
-          <div class="relative h-56 w-full">
-            <canvas id="progressChart"></canvas>
-          </div>
-        </div>
-
-        <!-- Chart B: Total Reps & Best Set Reps -->
-        <div class="space-y-1 pt-2 border-t border-borderSubtle/60">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Reps & Avg Reps / Set</p>
-          <div class="relative h-48 w-full">
-            <canvas id="repsTrendChart"></canvas>
-          </div>
-        </div>
-
-        <!-- Session-by-Session Exercise Log Table -->
-        <div class="pt-2 border-t border-borderSubtle/60 space-y-2">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Session-by-Session Log for This Exercise</p>
-          <div id="exerciseSessionTable" class="overflow-x-auto">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-      </div>
-
-      <!-- Weekly Volume Chart -->
-      <div class="bg-card border border-borderSubtle rounded-2xl p-4 space-y-3">
-        <div>
-          <h3 class="text-sm font-bold text-white">Weekly Volume Lifted (lbs)</h3>
-          <p class="text-[11px] text-slate-400">Total weight × reps across all splits</p>
-        </div>
-        <div class="relative h-48 w-full">
-          <canvas id="volumeChart"></canvas>
-        </div>
-      </div>
-
-      <!-- Searchable Workout History -->
-      <div class="space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
-          <h3 class="text-sm font-bold text-slate-200">Workout History & Sequence</h3>
-          <input type="text" id="historySearchInput" oninput="renderHistoryList()" placeholder="Search split or exercise..." class="bg-card border border-borderSubtle rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-cyanAccent" />
-        </div>
-        <div id="historyListContainer" class="space-y-3">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: SPLITS & SETTINGS ==================== -->
-    <section id="tab-settings" class="tab-content hidden space-y-5">
-      <div class="bg-card border border-borderSubtle rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-white">Your Workout Splits</h2>
-            <p class="text-xs text-slate-400">Manage your 4-day Planet Fitness split or add a 5th/bonus day.</p>
-          </div>
-          <button onclick="openAddSplitModal()" class="px-3 py-2 rounded-xl bg-limeAccent text-obsidian text-xs font-extrabold shrink-0">
-            + Add Day
-          </button>
-        </div>
-        <div id="splitOverviewContainer" class="space-y-3 pt-1">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-
-      <div class="bg-card border border-borderSubtle rounded-2xl p-4 space-y-3">
-        <h3 class="text-sm font-bold text-white">Preferences & Benchmarks</h3>
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-slate-300">Auto-start rest timer on set check-off</span>
-          <select id="defaultRestSelect" onchange="saveRestSetting()" class="bg-surface border border-borderSubtle text-slate-100 text-xs font-mono rounded-xl px-3 py-2 focus:outline-none focus:border-limeAccent">
-            <option value="60">60 sec</option>
-            <option value="90" selected>90 sec</option>
-            <option value="120">120 sec</option>
-            <option value="150">150 sec</option>
-            <option value="180">180 sec</option>
-          </select>
-        </div>
-        <div class="pt-1">
-          <button onclick="openOnboarding(false)" class="w-full py-2.5 rounded-xl bg-surface hover:bg-slate-800 border border-borderSubtle text-xs font-semibold text-cyanAccent transition">
-            Re-open Intro Setup & Edit Lift Benchmarks
-          </button>
-        </div>
-      </div>
-
-      <div class="bg-card border border-red-900/40 rounded-2xl p-4 space-y-3">
-        <h3 class="text-sm font-bold text-red-400">Data Management</h3>
-        <p class="text-xs text-slate-400">Clear all logged history to start completely fresh, or restore 4 weeks of realistic sample workouts across the calendar.</p>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="openConfirmModal('clear')" class="px-4 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-xs font-semibold transition">
-            Clear All History
-          </button>
-          <button onclick="openConfirmModal('reseed')" class="px-4 py-2.5 rounded-xl bg-surface hover:bg-slate-800 border border-borderSubtle text-slate-300 text-xs font-semibold transition">
-            Restore 4-Wk Demo Data
-          </button>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Floating Automatic Rest Timer Bar -->
-  <div id="restTimerBar" class="fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md z-40 hidden">
-    <div class="bg-card/95 backdrop-blur-md border border-cyanAccent/40 rounded-2xl p-3 shadow-2xl shadow-black/60 space-y-2">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-cyanAccent animate-pulse"></span>
-          <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Rest Timer</span>
-        </div>
-        <span class="font-mono text-lg font-bold text-cyanAccent" id="restTimerDisplay">01:30</span>
-        <div class="flex items-center gap-1.5">
-          <button onclick="adjustRestTimer(-30)" class="px-2 py-1 rounded-lg bg-surface border border-borderSubtle text-[11px] font-mono font-bold text-slate-200 hover:bg-slate-800">-30s</button>
-          <button onclick="adjustRestTimer(30)" class="px-2 py-1 rounded-lg bg-surface border border-borderSubtle text-[11px] font-mono font-bold text-slate-200 hover:bg-slate-800">+30s</button>
-          <button onclick="stopRestTimer()" class="px-2.5 py-1 rounded-lg bg-limeAccent/20 border border-limeAccent/40 text-[11px] font-bold text-limeAccent hover:bg-limeAccent/30">Skip</button>
-        </div>
-      </div>
-      <div class="w-full h-1.5 bg-surface rounded-full overflow-hidden">
-        <div id="restTimerProgress" class="h-full bg-gradient-to-r from-cyanAccent to-limeAccent transition-all duration-300" style="width: 100%"></div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" data-rest-adj="-30" class="text-xs px-2 py-1 rounded bg-emerald-900/80 hover:bg-emerald-800 text-emerald-100">-30s</button>
+        <button type="button" data-rest-adj="30" class="text-xs px-2 py-1 rounded bg-emerald-900/80 hover:bg-emerald-800 text-emerald-100">+30s</button>
+        <button type="button" id="rest-timer-skip" class="text-xs px-2.5 py-1 rounded bg-emerald-400 text-slate-950 font-semibold hover:bg-emerald-300">Skip</button>
       </div>
     </div>
   </div>
 
-  <!-- Bottom Navigation Bar (4 Tabs) -->
-  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-obsidian/95 backdrop-blur-md border-t border-borderSubtle">
-    <div class="max-w-3xl mx-auto grid grid-cols-4">
-      <button onclick="switchTab('workout')" id="nav-workout" class="nav-btn py-3 flex flex-col items-center gap-1 text-limeAccent transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h2m14 0h2M7 6v12M17 6v12M7 12h10"/></svg>
-        <span class="text-[11px] font-bold">Workout</span>
+  <!-- Main Content -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+    <!-- WORKOUT TAB -->
+    <section id="tab-workout" class="space-y-4">
+      <div class="flex items-center gap-2 overflow-x-auto pb-1" id="split-selector"></div>
+
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-emerald-400" id="active-split-tag">Split Day 1</p>
+            <h2 class="text-xl font-bold text-white" id="active-split-name">Chest & Triceps</h2>
+            <p class="text-xs text-slate-400 mt-0.5" id="active-split-meta">Build as you go • Sequence tracked automatically</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-load-suggested" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 transition">
+              Load Suggested
+            </button>
+            <button type="button" id="btn-open-picker" class="text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition">
+              + Add Exercise
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800/80 px-3 py-2">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Logged Sets</div>
+            <div id="live-sets-count" class="text-base font-bold font-mono text-white num">0</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800/80 px-3 py-2">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Session Volume</div>
+            <div id="live-volume" class="text-base font-bold font-mono text-emerald-300 num">0 lb</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800/80 px-3 py-2">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Sequence</div>
+            <div id="live-sequence-preview" class="text-xs font-mono text-slate-200 truncate pt-1">None yet</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="active-exercises-list" class="space-y-3"></div>
+
+      <div class="rounded-2xl bg-gradient-to-r from-emerald-500/15 via-cyan-500/15 to-emerald-500/15 border border-emerald-400/30 p-4 space-y-2">
+        <button type="button" id="btn-save-workout" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-emerald-500/20 transition">
+          Finish & Save Workout
+        </button>
+        <p class="text-[11px] text-center text-slate-400">
+          Saves exact exercise order, edited weights/reps, effort calibration, and updates next week's adaptive targets.
+        </p>
+      </div>
+    </section>
+
+    <!-- CALENDAR TAB -->
+    <section id="tab-calendar" class="hidden space-y-4">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <button type="button" id="cal-prev" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-semibold">Prev</button>
+          <h2 id="cal-month-label" class="text-base font-bold">December 2026</h2>
+          <button type="button" id="cal-next" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-semibold">Next</button>
+        </div>
+        <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="cal-grid" class="grid grid-cols-7 gap-1.5"></div>
+      </div>
+      <div id="cal-day-detail" class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+        <p class="text-sm text-slate-400">Tap any highlighted day on the calendar to review or edit that workout.</p>
+      </div>
+    </section>
+
+    <!-- PROGRESS TAB -->
+    <section id="tab-progress" class="hidden space-y-4">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Exercise Weight & Reps Trends</h2>
+            <p class="text-xs text-slate-400">Tracks top weight, estimated 1RM, reps, and week-over-week delta.</p>
+          </div>
+          <select id="trend-exercise-select" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-medium text-white"></select>
+        </div>
+
+        <div id="trend-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+            <div class="text-xs font-semibold text-slate-300 mb-2">Weight & Est. 1RM (lb)</div>
+            <div class="h-48"><canvas id="chart-weight-1rm"></canvas></div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+            <div class="text-xs font-semibold text-slate-300 mb-2">Total Reps & Weekly Volume</div>
+            <div class="h-48"><canvas id="chart-reps-volume"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">Workout History</h3>
+          <span id="history-count" class="text-xs text-slate-400">0 sessions</span>
+        </div>
+        <div id="history-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- SPLITS TAB -->
+    <section id="tab-splits" class="hidden space-y-4">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Splits & 5th-Day Bonus Workout</h2>
+            <p class="text-xs text-slate-400">Manage your 4-day Planet Fitness core or add a 5th/bonus day.</p>
+          </div>
+          <button type="button" id="btn-add-fifth-day" class="text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950">
+            + Add 5th Day
+          </button>
+        </div>
+        <div id="splits-manager-list" class="space-y-2.5"></div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+        <h3 class="text-base font-bold">Backup, Benchmarks & Reset</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button type="button" id="btn-export-json" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 border border-slate-700">
+            Export JSON Backup
+          </button>
+          <label class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300 border border-slate-700 text-center cursor-pointer">
+            Import JSON Backup
+            <input type="file" id="input-import-json" accept="application/json,.json" class="hidden" />
+          </label>
+          <button type="button" id="btn-reset-demo" class="px-3 py-2.5 rounded-xl bg-rose-950/70 hover:bg-rose-900/70 text-xs font-semibold text-rose-200 border border-rose-500/40">
+            Reset to 5-Wk Demo
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 glass border-t border-slate-800/90">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 px-2 py-1.5">
+      <button type="button" data-tab="workout" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-emerald-400 bg-emerald-500/10 text-xs font-semibold">
+        <span>Workout</span>
       </button>
-      <button onclick="switchTab('calendar')" id="nav-calendar" class="nav-btn py-3 flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        <span class="text-[11px] font-bold">Calendar</span>
+      <button type="button" data-tab="calendar" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 text-xs font-semibold">
+        <span>Calendar</span>
       </button>
-      <button onclick="switchTab('progress')" id="nav-progress" class="nav-btn py-3 flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>
-        <span class="text-[11px] font-bold">Progress</span>
+      <button type="button" data-tab="progress" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 text-xs font-semibold">
+        <span>Progress</span>
       </button>
-      <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn py-3 flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-        <span class="text-[11px] font-bold">Splits</span>
+      <button type="button" data-tab="splits" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 text-xs font-semibold">
+        <span>Splits</span>
       </button>
     </div>
   </nav>
 
-  <!-- Exercise Library / Build-As-You-Go Modal -->
-  <div id="libraryModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-card border border-borderSubtle rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
+  <!-- Exercise Picker Modal -->
+  <div id="picker-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-4 space-y-3 max-h-[85vh] flex flex-col">
       <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold text-white">Add Exercise to Session</h3>
-          <p class="text-[11px] text-slate-400">Pick from library or quick-add your own.</p>
-        </div>
-        <button onclick="closeLibraryModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+        <h3 class="text-base font-bold">Add Exercise (Any Order)</h3>
+        <button type="button" id="close-picker" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">Close</button>
       </div>
-
-      <!-- Search + Filter -->
-      <div class="space-y-2">
-        <input type="text" id="librarySearchInput" oninput="renderLibraryList()" placeholder="Search exercises (e.g., incline, curl, cable)..." class="w-full bg-surface border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyanAccent" />
-        <div class="flex gap-1.5 overflow-x-auto pb-1" id="libraryFilterChips">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-
-      <!-- Library Items -->
-      <div id="libraryListContainer" class="flex-1 overflow-y-auto space-y-1.5 pr-1">
-        <!-- Populated by JS -->
-      </div>
-
-      <!-- Quick Custom Exercise Toggle -->
-      <div class="border-t border-borderSubtle pt-3">
-        <button onclick="toggleCustomExForm()" class="text-xs font-bold text-limeAccent hover:underline">+ Quick-Add Custom Exercise</button>
-        <div id="customExForm" class="hidden space-y-2.5 mt-3">
-          <input type="text" id="newExName" placeholder="Exercise name (e.g., Cable Crossover)" class="w-full bg-surface border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyanAccent" />
-          <div class="grid grid-cols-3 gap-2">
-            <select id="newExEquipment" class="bg-surface border border-borderSubtle rounded-xl px-2 py-2 text-xs text-white focus:outline-none">
-              <option>Dumbbells</option>
-              <option>Smith Machine</option>
-              <option>Cable</option>
-              <option>Machine</option>
-              <option>Bodyweight</option>
-            </select>
-            <input type="number" id="newExMinReps" value="8" placeholder="Min" class="bg-surface border border-borderSubtle rounded-xl px-2 py-2 text-xs font-mono text-white text-center" />
-            <input type="number" id="newExMaxReps" value="12" placeholder="Max" class="bg-surface border border-borderSubtle rounded-xl px-2 py-2 text-xs font-mono text-white text-center" />
-          </div>
-          <button onclick="saveCustomExerciseToQueue()" class="w-full py-2.5 rounded-xl bg-limeAccent text-obsidian text-xs font-extrabold">Add Custom to Session</button>
-        </div>
+      <input type="text" id="picker-search" placeholder="Search lifts or muscles (e.g. incline, row, lateral)..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+      <div id="picker-list" class="overflow-y-auto space-y-1.5 flex-1 pr-1"></div>
+      <div class="border-t border-slate-800 pt-2.5 flex gap-2">
+        <input type="text" id="custom-ex-name" placeholder="Custom exercise name" class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+        <select id="custom-ex-muscle" class="rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white">
+          <option value="Chest">Chest</option>
+          <option value="Triceps">Triceps</option>
+          <option value="Back">Back</option>
+          <option value="Biceps">Biceps</option>
+          <option value="Shoulders">Shoulders</option>
+          <option value="Traps">Traps</option>
+          <option value="Quads">Quads</option>
+          <option value="Hamstrings">Hamstrings</option>
+          <option value="Calves">Calves</option>
+          <option value="Core">Core</option>
+        </select>
+        <button type="button" id="btn-add-custom-ex" class="px-3 py-2 rounded-xl bg-emerald-400 text-slate-950 text-xs font-bold">Add</button>
       </div>
     </div>
   </div>
 
-  <!-- Add 5th Day / Custom Split Modal -->
-  <div id="addSplitModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-card border border-borderSubtle rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Add Custom Workout Day</h3>
-        <button onclick="closeAddSplitModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+  <!-- Intro / Benchmark Setup Modal -->
+  <div id="intro-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">Benchmark Calibration</p>
+          <h3 class="text-lg font-bold">Log Current Lifts & Rest Timer</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Seeds your initial 1RM and fatigue-aware targets. You can also keep the 5-week demo data.</p>
+        </div>
+        <button type="button" id="close-intro" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">Close</button>
       </div>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1">Day Name</label>
-          <input type="text" id="newSplitName" placeholder="e.g., Arms & Core, Full Body" class="w-full bg-surface border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyanAccent" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1">Short Label (Tab)</label>
-          <input type="text" id="newSplitShort" placeholder="e.g., Arms+Core" class="w-full bg-surface border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyanAccent" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1">Color Badge</label>
-          <div class="flex gap-2" id="splitColorPicker">
-            <button type="button" onclick="selectSplitColor('#F472B6')" data-color="#F472B6" class="color-dot w-7 h-7 rounded-full bg-[#F472B6] ring-2 ring-white"></button>
-            <button type="button" onclick="selectSplitColor('#A78BFA')" data-color="#A78BFA" class="color-dot w-7 h-7 rounded-full bg-[#A78BFA]"></button>
-            <button type="button" onclick="selectSplitColor('#FB923C')" data-color="#FB923C" class="color-dot w-7 h-7 rounded-full bg-[#FB923C]"></button>
-            <button type="button" onclick="selectSplitColor('#34D399')" data-color="#34D399" class="color-dot w-7 h-7 rounded-full bg-[#34D399]"></button>
-            <button type="button" onclick="selectSplitColor('#38BDF8')" data-color="#38BDF8" class="color-dot w-7 h-7 rounded-full bg-[#38BDF8]"></button>
-          </div>
-        </div>
+      <div class="flex items-center gap-3">
+        <label class="text-xs text-slate-300">Default Rest (sec):</label>
+        <input type="number" id="intro-rest-sec" value="90" min="30" max="300" step="15" class="w-24 rounded-xl bg-slate-950 border border-slate-700 px-3 py-1.5 text-sm font-mono text-white" />
       </div>
-      <div class="flex gap-2 pt-1">
-        <button onclick="closeAddSplitModal()" class="flex-1 py-2.5 rounded-xl bg-surface border border-borderSubtle text-xs font-semibold text-slate-300">Cancel</button>
-        <button onclick="createCustomSplit()" class="flex-1 py-2.5 rounded-xl bg-limeAccent text-obsidian text-xs font-extrabold">Create Day</button>
+      <div id="intro-benchmarks-list" class="space-y-2"></div>
+      <div class="flex flex-wrap gap-2 pt-2">
+        <button type="button" id="btn-save-intro" class="flex-1 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold">
+          Save Benchmarks
+        </button>
+        <button type="button" id="btn-skip-intro" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
+          Use Demo Data
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Confirmation Modal -->
-  <div id="confirmModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-card border border-borderSubtle rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
-      <h3 class="text-base font-bold text-white" id="confirmModalTitle">Confirm Action</h3>
-      <p class="text-xs text-slate-300" id="confirmModalDesc">Are you sure?</p>
-      <div class="flex gap-2 pt-1">
-        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-surface border border-borderSubtle text-xs font-semibold text-slate-300">Cancel</button>
-        <button id="confirmModalActionBtn" class="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-xs font-extrabold">Confirm</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-card border border-limeAccent/50 text-white px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 text-xs font-semibold">
-    <span class="w-2 h-2 rounded-full bg-limeAccent"></span>
-    <span id="toastText">Saved!</span>
-  </div>
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-slate-800 border border-emerald-400/50 text-xs font-semibold text-emerald-200 shadow-xl"></div>
 
   <script>
-    // ============================================================
-    // 1. DEFAULT SPLITS & MASTER EXERCISE LIBRARY
-    // ============================================================
-    const DEFAULT_SPLITS = [
-      {
-        id: 'chest-triceps',
-        name: 'Chest & Triceps',
-        shortName: 'Chest & Tri',
-        dayLabel: 'Split Day 1',
-        color: '#A3E635',
-        exercises: [
-          { id: 'smith-incline-press', name: 'Smith Incline Bench Press', equipment: 'Smith Machine', minReps: 8, maxReps: 10, defaultSets: 3, increment: 5, muscle: 'Chest' },
-          { id: 'db-flat-press', name: 'Flat Dumbbell Press', equipment: 'Dumbbells', minReps: 8, maxReps: 12, defaultSets: 3, increment: 5, muscle: 'Chest' },
-          { id: 'pec-deck', name: 'Pec Deck Fly Machine', equipment: 'Machine', minReps: 10, maxReps: 12, defaultSets: 3, increment: 5, muscle: 'Chest' },
-          { id: 'cable-tricep-pushdown', name: 'Cable Tricep Pushdown (Rope)', equipment: 'Cable', minReps: 10, maxReps: 12, defaultSets: 3, increment: 5, muscle: 'Arms' },
-          { id: 'db-overhead-ext', name: 'Overhead DB Tricep Extension', equipment: 'Dumbbells', minReps: 10, maxReps: 12, defaultSets: 3, increment: 5, muscle: 'Arms' },
-        ],
-      },
-      {
-        id: 'legs',
-        name: 'Legs',
-        shortName: 'Legs',
-        dayLabel: 'Split Day 2',
-        color: '#22D3EE',
-        exercises: [
-          { id: 'smith-squat', name: 'Smith Machine Squat', equipment: 'Smith Machine', minReps: 8, maxReps: 10, defaultSets: 3, increment: 10, muscle: 'Legs' },
-          { id: 'leg-press', name: 'Leg Press Machine', equipment: 'Machine', minReps: 10, maxReps: 12, defaultSets: 3, increment: 10, muscle: 'Legs' },
-          { id: 'db-rdl', name: 'Dumbbell Romanian Deadlift', equipment: 'Dumbbells', minReps: 8, maxReps: 12, defaultSets: 3, increment: 5, muscle: 'Legs' },
-          { id: 'leg-curl', name: 'Seated Leg Curl Machine', equipment: 'Machine', minReps: 10, maxReps: 12, defaultSets: 3, increment: 5, muscle: 'Legs' },
-          { id: 'smith-calf-raise', name: 'Smith Calf Raise', equipment: 'Smith Machine', minReps: 12, maxReps: 15, defaultSets: 3, increment: 10, muscle: 'Legs' },
-        ],
-      },
-      {
-        id: 'shoulders-traps',
-        name: 'Shoulders & Traps',
-        shortName: 'Shoulders',
-        dayLabel: 'Split Day 3',
-        color: '#FBBF24',
-        exercises: [
-          { id: 'db-shoulder-press', name: 'Seated DB Shoulder Press', equipment: 'Dumbbells', minReps: 8, maxReps: 10, defaultSets: 3, increment: 5, muscle: 'Shoulders' },
-          { id: 'db-lateral-raise', name: 'Dumbbell Lateral Raise', equipment: 'Dumbbells', minReps: 12, maxReps: 15, defaultSets: 3, increment: 5, muscle: 'Shoulders' },
-          { id: 'cable-face-pull', name: 'Cable Face Pull', equipment: 'Cable', minReps: 12, maxReps: 15, defaultSets: 3, increment: 5, muscle: 'Shoulders' },
-          { id: 'smith-shrug', name: 'Smith Machine Shrugs', equipment: 'Smith Machine', minReps: 10, maxReps: 12, defaultSets: 3, increment: 10, muscle: 'Shoulders' },
-          { id: 'rear-delt-fly', name: 'Reverse Pec Deck (Rear Delt)', equipment: 'Machine', minReps: 12, maxReps: 15, defaultSets: 3, increment: 5, muscle: 'Shoulders' },
-        ],
-      },
-      {
-        id: 'back-biceps',
-        name: 'Back & Biceps',
-        shortName: 'Back & Bi',
-        dayLabel: 'Split Day 4',
-        color: '#C084FC',
-        exercises: [
-          { id: 'lat-pulldown', name: 'Wide-Grip Lat Pulldown', equipment: 'Cable', minReps: 8, maxReps: 12, defaultSets: 3, increment: 5, muscle: 'Back' },
-          { id: 'seated-cable-row', name: 'Seated Cable Row', equipment: 'Cable', minReps: 8, maxReps: 12, defaultSets: 3, increment: 5, muscle: 'Back' },
-          { id: 'db-single-row', name: 'Single-Arm Dumbbell Row', equipment: 'Dumbbells', minReps: 8, maxReps: 10, defaultSets: 3, increment: 5, muscle: 'Back' },
-          { id: 'db-incline-curl', name: 'Incline Dumbbell Curl', equipment: 'Dumbbells', minReps: 10, maxReps: 12, defaultSets: 3, increment: 5, muscle: 'Arms' },
-          { id: 'cable-hammer-curl', name: 'Cable Rope Hammer Curl', equipment: 'Cable', minReps: 10, maxReps: 12, defaultSets: 3, increment: 5, muscle: 'Arms' },
-        ],
-      },
-    ];
+    (function () {
+      const STORAGE_KEY = 'apexsplit_state_v1';
+      const EFFORTS = ['Easy', 'Good', 'Hard', 'Failed'];
 
-    const EXTRA_LIBRARY_EXERCISES = [
-      { id: 'cable-crossover', name: 'Cable Chest Crossover', equipment: 'Cable', minReps: 10, maxReps: 15, defaultSets: 3, increment: 5, muscle: 'Chest' },
-      { id: 'leg-extension', name: 'Leg Extension Machine', equipment: 'Machine', minReps: 10, maxReps: 15, defaultSets: 3, increment: 5, muscle: 'Legs' },
-      { id: 'ez-bar-curl', name: 'Preacher / Cable Curl', equipment: 'Cable', minReps: 10, maxReps: 12, defaultSets: 3, increment: 5, muscle: 'Arms' },
-      { id: 'cable-crunch', name: 'Cable Rope Crunch', equipment: 'Cable', minReps: 12, maxReps: 15, defaultSets: 3, increment: 5, muscle: 'Core' },
-      { id: 'hanging-knee-raise', name: 'Captain Chair Knee Raise', equipment: 'Bodyweight', minReps: 12, maxReps: 20, defaultSets: 3, increment: 0, muscle: 'Core' },
-      { id: 'tricep-dip-machine', name: 'Seated Tricep Dip Machine', equipment: 'Machine', minReps: 10, maxReps: 12, defaultSets: 3, increment: 5, muscle: 'Arms' },
-      { id: 'hip-abductor', name: 'Hip Abductor Machine', equipment: 'Machine', minReps: 12, maxReps: 15, defaultSets: 3, increment: 5, muscle: 'Legs' },
-    ];
+      const LIBRARY = [
+        { id: 'inc_db_press', name: 'Incline DB Press', muscle: 'Chest', inc: 5 },
+        { id: 'flat_bench', name: 'Flat Barbell / Machine Press', muscle: 'Chest', inc: 5 },
+        { id: 'pec_deck', name: 'Pec Deck Fly', muscle: 'Chest', inc: 5 },
+        { id: 'tri_pushdown', name: 'Cable Tricep Pushdown', muscle: 'Triceps', inc: 5 },
+        { id: 'oh_tri_ext', name: 'Overhead Cable Extension', muscle: 'Triceps', inc: 5 },
+        { id: 'hack_squat', name: 'Hack Squat / Leg Press', muscle: 'Quads', inc: 10 },
+        { id: 'leg_ext', name: 'Seated Leg Extension', muscle: 'Quads', inc: 5 },
+        { id: 'lying_curl', name: 'Seated / Lying Leg Curl', muscle: 'Hamstrings', inc: 5 },
+        { id: 'rdl_db', name: 'DB Romanian Deadlift', muscle: 'Hamstrings', inc: 5 },
+        { id: 'calf_raise', name: 'Seated Calf Raise', muscle: 'Calves', inc: 10 },
+        { id: 'ohp_machine', name: 'Shoulder Press Machine', muscle: 'Shoulders', inc: 5 },
+        { id: 'lat_raise_db', name: 'DB Lateral Raise', muscle: 'Shoulders', inc: 2.5 },
+        { id: 'rev_pec_deck', name: 'Reverse Pec Deck (Rear Delt)', muscle: 'Shoulders', inc: 5 },
+        { id: 'db_shrug', name: 'DB / Machine Shrugs', muscle: 'Traps', inc: 10 },
+        { id: 'lat_pulldown', name: 'Lat Pulldown', muscle: 'Back', inc: 5 },
+        { id: 'seated_row', name: 'Seated Cable Row', muscle: 'Back', inc: 5 },
+        { id: 'chest_row', name: 'Chest-Supported Row', muscle: 'Back', inc: 5 },
+        { id: 'db_curl', name: 'Incline DB Curl', muscle: 'Biceps', inc: 2.5 },
+        { id: 'hammer_curl', name: 'Cable Hammer Curl', muscle: 'Biceps', inc: 5 },
+        { id: 'cable_crunch', name: 'Cable Crunch', muscle: 'Core', inc: 5 }
+      ];
 
-    const CORE_BENCHMARKS = [
-      { id: 'smith-incline-press', name: 'Smith Incline Bench Press', weight: 115, reps: 8 },
-      { id: 'db-flat-press', name: 'Flat Dumbbell Press', weight: 45, reps: 10 },
-      { id: 'leg-press', name: 'Leg Press Machine', weight: 180, reps: 10 },
-      { id: 'smith-squat', name: 'Smith Machine Squat', weight: 135, reps: 8 },
-      { id: 'db-shoulder-press', name: 'Seated DB Shoulder Press', weight: 35, reps: 8 },
-      { id: 'lat-pulldown', name: 'Wide-Grip Lat Pulldown', weight: 100, reps: 10 },
-      { id: 'seated-cable-row', name: 'Seated Cable Row', weight: 90, reps: 10 },
-    ];
-
-    const STORAGE_KEY = 'apexsplit_data_v2';
-
-    let appState = {
-      onboarded: false,
-      splits: [],
-      customLibrary: [],
-      history: [],
-      activeSplitId: 'chest-triceps',
-      defaultRestSeconds: 90,
-      defaultSets: 3,
-      defaultMinReps: 8,
-      defaultMaxReps: 12,
-      // Adaptive per-exercise fatigue & effort calibration factors learned over time
-      calibration: {},
-      // Build-as-you-go queue per split:
-      // { [splitId]: { startedAt: ISO, nextSeq: 1, items: [{ exercise, seqOrder, loggedAt, sets: [{weight,reps,effort,done}] }] } }
-      draftQueues: {},
-    };
-
-    let calendarState = {
-      year: new Date().getFullYear(),
-      month: new Date().getMonth(),
-      selectedDateStr: toDateKey(new Date()),
-    };
-
-    let libraryFilter = 'All';
-    let newSplitColor = '#F472B6';
-    let restTimerInterval = null;
-    let restTimeLeft = 90;
-    let restTotalDuration = 90;
-    let progressChartInstance = null;
-    let repsTrendChartInstance = null;
-    let volumeChartInstance = null;
-    let pendingConfirmAction = null;
-    let editingSessionId = null;
-
-    function toDateKey(d) {
-// ... existing code ... -->
-              <!-- Column Labels -->
-              <div class="grid grid-cols-12 gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 px-1">
-                <div class="col-span-1 text-center">#</div>
-                <div class="col-span-4 text-center">Lbs (±${ex.increment || 2.5})</div>
-                <div class="col-span-3 text-center">Reps (±1)</div>
-                <div class="col-span-3 text-center">Effort</div>
-                <div class="col-span-1 text-center">Log</div>
-              </div>
-
-              <!-- Set Rows -->
-              <div class="space-y-2">
-                ${item.sets
-                  .map(
-                    (s, sIdx) => `
-                  <div class="grid grid-cols-12 gap-1 items-center rounded-xl p-1.5 border transition ${
-                    s.done ? 'bg-limeAccent/10 border-limeAccent/30' : 'bg-surface border-borderSubtle'
-                  }">
-                    <div class="col-span-1 text-center font-mono text-xs font-bold ${s.done ? 'text-limeAccent' : 'text-slate-400'}">${sIdx + 1}</div>
-                    <div class="col-span-4 flex items-center gap-0.5">
-                      <button type="button" onclick="stepQueueSet(${qIdx}, ${sIdx}, 'weight', -${ex.increment || 2.5})"
-                        class="w-6 h-8 shrink-0 rounded-md bg-obsidian/80 border border-borderSubtle text-slate-300 font-bold text-sm hover:border-cyanAccent hover:text-cyanAccent active:scale-95 transition">−</button>
-                      <input type="number" step="0.5" value="${s.weight}"
-                        onchange="updateQueueSet(${qIdx}, ${sIdx}, 'weight', this.value)"
-                        class="w-full min-w-0 bg-obsidian/70 border border-borderSubtle rounded-md py-1.5 text-center font-mono text-xs font-bold text-white focus:outline-none focus:border-cyanAccent" />
-                      <button type="button" onclick="stepQueueSet(${qIdx}, ${sIdx}, 'weight', ${ex.increment || 2.5})"
-                        class="w-6 h-8 shrink-0 rounded-md bg-obsidian/80 border border-borderSubtle text-slate-300 font-bold text-sm hover:border-limeAccent hover:text-limeAccent active:scale-95 transition">+</button>
-                    </div>
-                    <div class="col-span-3 flex items-center gap-0.5">
-                      <button type="button" onclick="stepQueueSet(${qIdx}, ${sIdx}, 'reps', -1)"
-                        class="w-5 h-8 shrink-0 rounded-md bg-obsidian/80 border border-borderSubtle text-slate-300 font-bold text-sm hover:border-cyanAccent hover:text-cyanAccent active:scale-95 transition">−</button>
-                      <input type="number" min="0" value="${s.reps}"
-                        onchange="updateQueueSet(${qIdx}, ${sIdx}, 'reps', this.value)"
-                        class="w-full min-w-0 bg-obsidian/70 border border-borderSubtle rounded-md py-1.5 text-center font-mono text-xs font-bold text-white focus:outline-none focus:border-cyanAccent" />
-                      <button type="button" onclick="stepQueueSet(${qIdx}, ${sIdx}, 'reps', 1)"
-                        class="w-5 h-8 shrink-0 rounded-md bg-obsidian/80 border border-borderSubtle text-slate-300 font-bold text-sm hover:border-limeAccent hover:text-limeAccent active:scale-95 transition">+</button>
-                    </div>
-                    <div class="col-span-3 grid grid-cols-4 gap-0.5">
-                      ${['Easy', 'Good', 'Hard', 'Failed']
-                        .map((eff) => {
-                          const isActive = s.effort === eff;
-                          const effStyle = isActive
-                            ? eff === 'Easy'
-                              ? 'bg-cyanAccent text-obsidian font-extrabold'
-                              : eff === 'Good'
-                              ? 'bg-limeAccent text-obsidian font-extrabold'
-                              : eff === 'Hard'
-                              ? 'bg-amber-400 text-obsidian font-extrabold'
-                              : 'bg-red-500 text-white font-extrabold'
-                            : 'bg-obsidian/60 text-slate-400 hover:text-slate-200';
-                          return `<button type="button" onclick="updateQueueSet(${qIdx}, ${sIdx}, 'effort', '${eff}')" class="py-1.5 rounded-md text-[10px] font-semibold transition ${effStyle}">${eff[0]}</button>`;
-                        })
-                        .join('')}
-                    </div>
-                    <div class="col-span-1 flex justify-center">
-                      <button type="button" onclick="toggleQueueSetDone(${qIdx}, ${sIdx})"
-                        class="w-7 h-8 rounded-lg flex items-center justify-center transition ${
-                          s.done
-                            ? 'bg-limeAccent text-obsidian shadow-md shadow-limeAccent/20'
-                            : 'bg-obsidian/80 border border-borderSubtle text-slate-400 hover:border-limeAccent hover:text-limeAccent'
-                        }">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                      </button>
-                    </div>
-                  </div>
-                `
-                  )
-                  .join('')}
-              </div>
-
-              <div class="flex items-center justify-between pt-1">
-                <div class="flex gap-3">
-                  <button onclick="addQueueSet(${qIdx})" class="text-[11px] font-semibold text-cyanAccent hover:underline">+ Add Set</button>
-                  ${item.sets.length > 1 ? `<button onclick="removeQueueSet(${qIdx})" class="text-[11px] font-semibold text-slate-500 hover:text-red-400">- Remove Set</button>` : ''}
-                </div>
-                <span class="text-[10px] text-slate-500">E=Easy • G=Good • H=Hard • F=Failed</span>
-              </div>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
-    function selectSplit(splitId) {
-      appState.activeSplitId = splitId;
-      saveState();
-      renderWorkoutTab();
-    }
-
-    function updateQueueSet(qIdx, sIdx, field, value) {
-      const queue = ensureQueue(appState.activeSplitId);
-      const set = queue.items[qIdx]?.sets[sIdx];
-      if (!set) return;
-      if (field === 'effort') {
-        set[field] = value;
-      } else {
-        const num = Math.max(0, Number(value) || 0);
-        set[field] = num;
-      }
-      saveState();
-      renderWorkoutTab();
-    }
-
-    function stepQueueSet(qIdx, sIdx, field, delta) {
-      const queue = ensureQueue(appState.activeSplitId);
-      const set = queue.items[qIdx]?.sets[sIdx];
-      if (!set) return;
-      const next = Math.max(0, Number((Number(set[field] || 0) + delta).toFixed(2)));
-      set[field] = next;
-      saveState();
-      renderWorkoutTab();
-    }
-
-    function toggleQueueSetDone(qIdx, sIdx) {
-// ... existing code ... -->
-      detail.innerHTML = daySessions
-        .map((sess) => {
-          let vol = 0;
-          sess.exercises.forEach((ex) => ex.sets.forEach((s) => (vol += s.weight * s.reps)));
-          const sortedEx = [...sess.exercises].sort((a, b) => (a.seqOrder || 99) - (b.seqOrder || 99));
-          const isEditing = editingSessionId === sess.id;
-
-          return `
-            <div class="bg-card border ${isEditing ? 'border-cyanAccent/60' : 'border-borderSubtle'} rounded-2xl p-4 space-y-3">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full" style="background:${sess.splitColor || '#A3E635'}"></span>
-                    <h3 class="text-base font-extrabold text-white">${sess.splitName}</h3>
-                  </div>
-                  <p class="text-[11px] text-slate-400 mt-0.5">${prettyDate}${sess.durationMin ? ` • ${sess.durationMin} min` : ''}</p>
-                </div>
-                <div class="flex items-center gap-3">
-                  <button type="button" onclick="toggleEditSession('${sess.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isEditing ? 'bg-limeAccent text-obsidian border-limeAccent' : 'bg-surface border-borderSubtle text-cyanAccent hover:border-cyanAccent'}">
-                    ${isEditing ? 'Done Editing' : 'Edit Workout'}
-                  </button>
-                  <div class="text-right">
-                    <p class="font-mono text-sm font-bold text-limeAccent">${vol.toLocaleString()} lbs</p>
-                    <p class="text-[10px] text-slate-500">Total Volume</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="space-y-2.5 pt-2 border-t border-borderSubtle/60">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Exact Sequence Performed</p>
-                ${sortedEx
-                  .map(
-                    (ex, i) => `
-                  <div class="bg-surface border border-borderSubtle rounded-xl p-2.5 space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2">
-                        <span class="font-mono text-[10px] font-extrabold bg-limeAccent/20 text-limeAccent px-1.5 py-0.5 rounded">#${ex.seqOrder || i + 1}</span>
-                        <p class="text-xs font-bold text-white">${ex.name}</p>
-                      </div>
-                      ${ex.loggedAt ? `<span class="font-mono text-[10px] text-slate-500">${formatTimeShort(ex.loggedAt)}</span>` : ''}
-                    </div>
-                    ${
-                      isEditing
-                        ? `<div class="space-y-1.5 pt-1">
-                            ${ex.sets
-                              .map(
-                                (s, sIdx) => `
-                              <div class="flex flex-wrap items-center gap-1.5 bg-obsidian/70 border border-borderSubtle rounded-lg p-1.5">
-                                <span class="font-mono text-[10px] text-slate-400 w-4 text-center">${sIdx + 1}</span>
-                                <input type="number" step="0.5" value="${s.weight}" onchange="updateHistorySet('${sess.id}', '${ex.exerciseId}', ${sIdx}, 'weight', this.value)" class="w-16 bg-surface border border-borderSubtle rounded px-1.5 py-1 text-center font-mono text-xs text-white" />
-                                <span class="text-[10px] text-slate-500">lbs ×</span>
-                                <input type="number" min="0" value="${s.reps}" onchange="updateHistorySet('${sess.id}', '${ex.exerciseId}', ${sIdx}, 'reps', this.value)" class="w-12 bg-surface border border-borderSubtle rounded px-1.5 py-1 text-center font-mono text-xs text-white" />
-                                <select onchange="updateHistorySet('${sess.id}', '${ex.exerciseId}', ${sIdx}, 'effort', this.value)" class="bg-surface border border-borderSubtle rounded px-1.5 py-1 text-[10px] text-slate-200">
-                                  ${['Easy', 'Good', 'Hard', 'Failed'].map((eff) => `<option value="${eff}" ${s.effort === eff ? 'selected' : ''}>${eff}</option>`).join('')}
-                                </select>
-                                <button type="button" onclick="deleteHistorySet('${sess.id}', '${ex.exerciseId}', ${sIdx})" class="ml-auto text-red-400 hover:text-red-300 text-xs font-bold px-1.5">✕</button>
-                              </div>`
-                              )
-                              .join('')}
-                            <button type="button" onclick="addHistorySet('${sess.id}', '${ex.exerciseId}')" class="text-[11px] font-semibold text-cyanAccent hover:underline">+ Add Set</button>
-                          </div>`
-                        : `<div class="flex flex-wrap gap-1.5">
-                            ${ex.sets
-                              .map(
-                                (s) => `<span class="font-mono text-[10px] bg-obsidian border border-borderSubtle px-2 py-0.5 rounded-md text-slate-200">${s.weight}×${s.reps} <span class="text-slate-400">(${s.effort[0]})</span></span>`
-                              )
-                              .join('')}
-                          </div>`
-                    }
-                  </div>`
-                  )
-                  .join('')}
-              </div>
-            </div>`;
-        })
-        .join('');
-    }
-// ... existing code ... -->
-          const d = new Date(session.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-          let vol = 0;
-          session.exercises.forEach((ex) => ex.sets.forEach((s) => (vol += s.weight * s.reps)));
-          const sortedEx = [...session.exercises].sort((a, b) => (a.seqOrder || 99) - (b.seqOrder || 99));
-          const isEditing = editingSessionId === session.id;
-
-          return `
-            <details ${isEditing ? 'open' : ''} class="bg-card border ${isEditing ? 'border-cyanAccent/60' : 'border-borderSubtle'} rounded-2xl overflow-hidden group">
-              <summary class="p-4 flex items-center justify-between cursor-pointer list-none">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-2.5 h-2.5 rounded-full" style="background:${session.splitColor || '#A3E635'}"></span>
-                  <div>
-                    <h4 class="text-sm font-bold text-white">${session.splitName}</h4>
-                    <p class="text-[11px] text-slate-400">${d} • ${session.exercises.length} exercises</p>
-                  </div>
-                </div>
-                <div class="text-right">
-                  <p class="font-mono text-xs font-bold text-limeAccent">${vol.toLocaleString()} lbs</p>
-                  <p class="text-[10px] text-slate-500 group-open:hidden">Tap to view / edit</p>
-                </div>
-              </summary>
-              <div class="px-4 pb-4 pt-2 border-t border-borderSubtle/60 space-y-2.5">
-                <div class="flex justify-end">
-                  <button type="button" onclick="toggleEditSession('${session.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isEditing ? 'bg-limeAccent text-obsidian border-limeAccent' : 'bg-surface border-borderSubtle text-cyanAccent hover:border-cyanAccent'}">
-                    ${isEditing ? 'Done Editing' : 'Edit Workout'}
-                  </button>
-                </div>
-                ${sortedEx
-                  .map(
-                    (ex, i) => `
-                  <div>
-                    <div class="flex items-center justify-between">
-                      <p class="text-xs font-semibold text-cyanAccent">
-                        <span class="font-mono text-limeAccent mr-1">#${ex.seqOrder || i + 1}</span>${ex.name}
-                      </p>
-                      ${ex.loggedAt ? `<span class="font-mono text-[10px] text-slate-500">${formatTimeShort(ex.loggedAt)}</span>` : ''}
-                    </div>
-                    ${
-                      isEditing
-                        ? `<div class="space-y-1.5 mt-1.5">
-                            ${ex.sets
-                              .map(
-                                (s, sIdx) => `
-                              <div class="flex flex-wrap items-center gap-1.5 bg-surface border border-borderSubtle rounded-lg p-1.5">
-                                <span class="font-mono text-[10px] text-slate-400 w-4 text-center">${sIdx + 1}</span>
-                                <input type="number" step="0.5" value="${s.weight}" onchange="updateHistorySet('${session.id}', '${ex.exerciseId}', ${sIdx}, 'weight', this.value)" class="w-16 bg-obsidian border border-borderSubtle rounded px-1.5 py-1 text-center font-mono text-xs text-white" />
-                                <span class="text-[10px] text-slate-500">lbs ×</span>
-                                <input type="number" min="0" value="${s.reps}" onchange="updateHistorySet('${session.id}', '${ex.exerciseId}', ${sIdx}, 'reps', this.value)" class="w-12 bg-obsidian border border-borderSubtle rounded px-1.5 py-1 text-center font-mono text-xs text-white" />
-                                <select onchange="updateHistorySet('${session.id}', '${ex.exerciseId}', ${sIdx}, 'effort', this.value)" class="bg-obsidian border border-borderSubtle rounded px-1.5 py-1 text-[10px] text-slate-200">
-                                  ${['Easy', 'Good', 'Hard', 'Failed'].map((eff) => `<option value="${eff}" ${s.effort === eff ? 'selected' : ''}>${eff}</option>`).join('')}
-                                </select>
-                                <button type="button" onclick="deleteHistorySet('${session.id}', '${ex.exerciseId}', ${sIdx})" class="ml-auto text-red-400 hover:text-red-300 text-xs font-bold px-1.5">✕</button>
-                              </div>`
-                              )
-                              .join('')}
-                            <button type="button" onclick="addHistorySet('${session.id}', '${ex.exerciseId}')" class="text-[11px] font-semibold text-cyanAccent hover:underline">+ Add Set</button>
-                          </div>`
-                        : `<div class="flex flex-wrap gap-1.5 mt-1">
-                            ${ex.sets
-                              .map((s) => `<span class="font-mono text-[11px] bg-surface border border-borderSubtle px-2 py-0.5 rounded-lg text-slate-200">${s.weight}×${s.reps} <span class="text-slate-400">(${s.effort[0]})</span></span>`)
-                              .join('')}
-                          </div>`
-                    }
-                  </div>`
-                  )
-                  .join('')}
-              </div>
-            </details>`;
-        })
-        .join('');
-    }
-
-    // ============================================================
-    // 11b. EDIT PAST WORKOUTS / HISTORY HANDLERS
-    // ============================================================
-    function toggleEditSession(sessionId) {
-      editingSessionId = editingSessionId === sessionId ? null : sessionId;
-      renderCalendarTab();
-      renderProgressTab();
-    }
-
-    function updateHistorySet(sessionId, exerciseId, sIdx, field, value) {
-      const sess = appState.history.find((s) => s.id === sessionId);
-      const ex = sess?.exercises.find((e) => e.exerciseId === exerciseId);
-      if (!ex || !ex.sets[sIdx]) return;
-      ex.sets[sIdx][field] = field === 'effort' ? value : Math.max(0, Number(value) || 0);
-      saveState();
-      renderCalendarTab();
-      renderProgressTab();
-      renderWorkoutTab();
-    }
-
-    function addHistorySet(sessionId, exerciseId) {
-      const sess = appState.history.find((s) => s.id === sessionId);
-      const ex = sess?.exercises.find((e) => e.exerciseId === exerciseId);
-      if (!ex) return;
-      const last = ex.sets[ex.sets.length - 1] || { weight: 25, reps: 10, effort: 'Good', done: true };
-      ex.sets.push({ weight: last.weight, reps: last.reps, effort: last.effort, done: true });
-      saveState();
-      renderCalendarTab();
-      renderProgressTab();
-      renderWorkoutTab();
-    }
-
-    function deleteHistorySet(sessionId, exerciseId, sIdx) {
-      const sess = appState.history.find((s) => s.id === sessionId);
-      const ex = sess?.exercises.find((e) => e.exerciseId === exerciseId);
-      if (!ex) return;
-      if (ex.sets.length <= 1) {
-        showToast('Keep at least 1 set per exercise');
-        return;
-      }
-      ex.sets.splice(sIdx, 1);
-      saveState();
-      renderCalendarTab();
-      renderProgressTab();
-      renderWorkoutTab();
-    }
-
-    function removeQueueSet(qIdx) {
-      const queue = ensureQueue(appState.activeSplitId);
-      if (queue.items[qIdx].sets.length > 1) {
-        queue.items[qIdx].sets.pop();
-        saveState();
-        renderWorkoutTab();
-      }
-    }
-
-    function finishWorkout() {
-      const split = appState.splits.find((s) => s.id === appState.activeSplitId);
-      const queue = ensureQueue(split.id);
-
-      const logged = queue.items
-        .map((item) => ({
-          exerciseId: item.exercise.id,
-          name: item.exercise.name,
-          seqOrder: item.seqOrder || 999,
-          loggedAt: item.loggedAt || new Date().toISOString(),
-          sets: item.sets.filter((s) => s.done).map((s) => ({
-            weight: Number(s.weight),
-            reps: Number(s.reps),
-            effort: s.effort,
-            done: true,
-          })),
-        }))
-        .filter((e) => e.sets.length > 0)
-        .sort((a, b) => a.seqOrder - b.seqOrder)
-        .map((e, idx) => ({ ...e, seqOrder: idx + 1 }));
-
-      if (logged.length === 0) {
-        showToast('Check off at least 1 set before finishing!');
-        return;
+      function isoDaysAgo(days) {
+        const d = new Date();
+        d.setHours(12, 0, 0, 0);
+        d.setDate(d.getDate() - days);
+        return d.toISOString().slice(0, 10);
       }
 
-      const startMs = new Date(queue.startedAt).getTime();
-      const durationMin = Math.max(5, Math.min(180, Math.round((Date.now() - startMs) / 60000)));
-      const newSession = {
-        id: `sess-${Date.now()}`,
-        splitId: split.id,
-        splitName: split.name,
-        splitColor: split.color || '#A3E635',
-        date: new Date().toISOString(),
-        durationMin,
-      // Learn per-exercise fatigue calibration from this session's feedback
-      logged.forEach((ex) => updateCalibrationForExercise(ex.exerciseId, ex.sets));
+      function buildDemoState() {
+        const splits = [
+          { id: 's1', name: 'Chest & Triceps', exercises: ['inc_db_press', 'pec_deck', 'tri_pushdown', 'oh_tri_ext'] },
+          { id: 's2', name: 'Legs', exercises: ['hack_squat', 'lying_curl', 'leg_ext', 'calf_raise'] },
+          { id: 's3', name: 'Shoulders & Traps', exercises: ['ohp_machine', 'lat_raise_db', 'rev_pec_deck', 'db_shrug'] },
+          { id: 's4', name: 'Back & Biceps', exercises: ['lat_pulldown', 'seated_row', 'db_curl', 'hammer_curl'] }
+        ];
 
-      appState.history.unshift(newSession);
-      delete appState.draftQueues[split.id];
-      calendarState.selectedDateStr = toDateKey(newSession.date);
-      saveState();
-      stopRestTimer();
-      updateStreakBadge();
-      renderWorkoutTab();
-      showToast(`Saved ${logged.length} exercises in exact sequence!`);
-    }
-
-    // ============================================================
-    // 8. EXERCISE LIBRARY MODAL
-    // ============================================================
-    function openLibraryModal() {
-      libraryFilter = 'All';
-      document.getElementById('librarySearchInput').value = '';
-      document.getElementById('customExForm').classList.add('hidden');
-      renderLibraryFilters();
-      renderLibraryList();
-      document.getElementById('libraryModal').classList.remove('hidden');
-      document.getElementById('libraryModal').classList.add('flex');
-    }
-
-    function closeLibraryModal() {
-      document.getElementById('libraryModal').classList.add('hidden');
-      document.getElementById('libraryModal').classList.remove('flex');
-    }
-
-    function renderLibraryFilters() {
-      const muscles = ['All', 'Chest', 'Legs', 'Shoulders', 'Back', 'Arms', 'Core'];
-      document.getElementById('libraryFilterChips').innerHTML = muscles
-        .map(
-          (m) => `
-          <button onclick="setLibraryFilter('${m}')" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${
-            libraryFilter === m ? 'bg-cyanAccent text-obsidian' : 'bg-surface border border-borderSubtle text-slate-400'
-          }">${m}</button>`
-        )
-        .join('');
-    }
-
-    function setLibraryFilter(m) {
-      libraryFilter = m;
-      renderLibraryFilters();
-      renderLibraryList();
-    }
-
-    function renderLibraryList() {
-      const q = document.getElementById('librarySearchInput').value.toLowerCase().trim();
-      const all = getAllLibraryExercises();
-      const filtered = all.filter((ex) => {
-        const matchQ = !q || ex.name.toLowerCase().includes(q) || ex.equipment.toLowerCase().includes(q);
-        const matchM = libraryFilter === 'All' || (ex.muscle || 'All') === libraryFilter;
-        return matchQ && matchM;
-      });
-
-      const container = document.getElementById('libraryListContainer');
-      if (filtered.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">No matching exercises. Quick-add one below!</p>`;
-        return;
-      }
-
-      container.innerHTML = filtered
-        .map(
-          (ex) => `
-          <button onclick='addExerciseToQueue(${JSON.stringify(ex).replace(/'/g, "&#39;")})'
-            class="w-full text-left bg-surface hover:bg-slate-800 border border-borderSubtle rounded-xl px-3 py-2.5 flex items-center justify-between transition">
-            <div>
-              <p class="text-xs font-bold text-white">${ex.name}</p>
-              <p class="text-[10px] text-slate-400">${ex.equipment} • ${ex.muscle || 'General'} • ${ex.minReps}-${ex.maxReps} reps</p>
-            </div>
-            <span class="text-limeAccent font-bold text-sm">+</span>
-          </button>`
-        )
-        .join('');
-    }
-
-    function toggleCustomExForm() {
-      document.getElementById('customExForm').classList.toggle('hidden');
-    }
-
-    function saveCustomExerciseToQueue() {
-      const name = document.getElementById('newExName').value.trim();
-      if (!name) {
-        showToast('Enter an exercise name');
-        return;
-      }
-      const eq = document.getElementById('newExEquipment').value;
-      const minReps = Math.max(1, Number(document.getElementById('newExMinReps').value) || 8);
-      const maxReps = Math.max(minReps, Number(document.getElementById('newExMaxReps').value) || 12);
-      const ex = {
-        id: `custom-${Date.now()}`,
-        name,
-        equipment: eq,
-        muscle: 'Custom',
-        minReps,
-        maxReps,
-        defaultSets: appState.defaultSets,
-        increment: eq === 'Smith Machine' ? 10 : 5,
-      };
-      appState.customLibrary.push(ex);
-      document.getElementById('newExName').value = '';
-      saveState();
-      addExerciseToQueue(ex);
-    }
-
-    // ============================================================
-    // 9. INTERACTIVE CALENDAR TAB
-    // ============================================================
-    function changeCalendarMonth(delta) {
-      calendarState.month += delta;
-      if (calendarState.month < 0) {
-        calendarState.month = 11;
-        calendarState.year--;
-      } else if (calendarState.month > 11) {
-        calendarState.month = 0;
-        calendarState.year++;
-      }
-      renderCalendarTab();
-    }
-
-    function selectCalendarDate(dateKey) {
-      calendarState.selectedDateStr = dateKey;
-      renderCalendarTab();
-    }
-
-    function renderCalendarTab() {
-      const { year, month, selectedDateStr } = calendarState;
-      const monthName = new Date(year, month, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-      document.getElementById('calendarMonthLabel').textContent = monthName;
-
-      // Map sessions by YYYY-MM-DD
-      const byDate = {};
-      let monthCount = 0;
-      appState.history.forEach((sess) => {
-        const key = toDateKey(sess.date);
-        if (!byDate[key]) byDate[key] = [];
-        byDate[key].push(sess);
-        const dt = new Date(sess.date);
-        if (dt.getFullYear() === year && dt.getMonth() === month) monthCount++;
-      });
-      document.getElementById('calendarMonthStats').textContent = `${monthCount} workout${monthCount === 1 ? '' : 's'} logged this month`;
-
-      const firstDay = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const todayKey = toDateKey(new Date());
-
-      let html = '';
-      for (let i = 0; i < firstDay; i++) html += `<div></div>`;
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const sessions = byDate[dateKey] || [];
-        const isSelected = dateKey === selectedDateStr;
-        const isToday = dateKey === todayKey;
-
-        html += `
-          <button onclick="selectCalendarDate('${dateKey}')"
-            class="aspect-square rounded-xl flex flex-col items-center justify-center gap-1 border transition ${
-              isSelected
-                ? 'bg-surface border-limeAccent cal-day-selected text-white'
-                : sessions.length > 0
-                ? 'bg-surface/90 border-borderSubtle text-white hover:border-cyanAccent'
-                : 'bg-obsidian/50 border-transparent text-slate-500 hover:bg-surface/50'
-            }">
-            <span class="font-mono text-xs font-bold ${isToday ? 'text-cyanAccent' : ''}">${day}</span>
-            <div class="flex gap-0.5 h-1.5">
-              ${sessions
-                .slice(0, 3)
-                .map((s) => `<span class="w-1.5 h-1.5 rounded-full" style="background:${s.splitColor || '#A3E635'}"></span>`)
-                .join('')}
-            </div>
-          </button>`;
-      }
-      document.getElementById('calendarGrid').innerHTML = html;
-
-      // Legend
-      document.getElementById('calendarLegend').innerHTML = appState.splits
-        .map(
-          (s) => `
-          <div class="flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full" style="background:${s.color}"></span>
-            <span>${s.shortName}</span>
-          </div>`
-        )
-        .join('');
-
-      // Selected day detail
-      const detail = document.getElementById('calendarDayDetail');
-      const daySessions = byDate[selectedDateStr] || [];
-      const prettyDate = new Date(selectedDateStr + 'T12:00:00').toLocaleDateString('en-US', {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-      });
-
-      if (daySessions.length === 0) {
-        detail.innerHTML = `
-          <div class="bg-card border border-borderSubtle rounded-2xl p-5 text-center space-y-2">
-            <p class="text-xs font-bold text-slate-300">${prettyDate}</p>
-            <p class="text-[11px] text-slate-500">Rest day — no workout logged on this date.</p>
-          </div>`;
-        return;
-      }
-
-      detail.innerHTML = daySessions
-        .map((sess) => {
-          let vol = 0;
-          sess.exercises.forEach((ex) => ex.sets.forEach((s) => (vol += s.weight * s.reps)));
-          const sortedEx = [...sess.exercises].sort((a, b) => (a.seqOrder || 99) - (b.seqOrder || 99));
-
-          return `
-            <div class="bg-card border border-borderSubtle rounded-2xl p-4 space-y-3">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full" style="background:${sess.splitColor || '#A3E635'}"></span>
-                    <h3 class="text-base font-extrabold text-white">${sess.splitName}</h3>
-                  </div>
-                  <p class="text-[11px] text-slate-400 mt-0.5">${prettyDate}${sess.durationMin ? ` • ${sess.durationMin} min` : ''}</p>
-                </div>
-                <div class="text-right">
-                  <p class="font-mono text-sm font-bold text-limeAccent">${vol.toLocaleString()} lbs</p>
-                  <p class="text-[10px] text-slate-500">Total Volume</p>
-                </div>
-              </div>
-
-              <div class="space-y-2.5 pt-2 border-t border-borderSubtle/60">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Exact Sequence Performed</p>
-                ${sortedEx
-                  .map(
-                    (ex, i) => `
-                  <div class="bg-surface border border-borderSubtle rounded-xl p-2.5 space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2">
-                        <span class="font-mono text-[10px] font-extrabold bg-limeAccent/20 text-limeAccent px-1.5 py-0.5 rounded">#${ex.seqOrder || i + 1}</span>
-                        <p class="text-xs font-bold text-white">${ex.name}</p>
-                      </div>
-                      ${ex.loggedAt ? `<span class="font-mono text-[10px] text-slate-500">${formatTimeShort(ex.loggedAt)}</span>` : ''}
-                    </div>
-                    <div class="flex flex-wrap gap-1.5">
-                      ${ex.sets
-                        .map(
-                          (s) => `<span class="font-mono text-[10px] bg-obsidian border border-borderSubtle px-2 py-0.5 rounded-md text-slate-200">${s.weight}×${s.reps} <span class="text-slate-400">(${s.effort[0]})</span></span>`
-                        )
-                        .join('')}
-                    </div>
-                  </div>`
-                  )
-                  .join('')}
-              </div>
-            </div>`;
-        })
-        .join('');
-    }
-
-    // ============================================================
-    // 10. REST TIMER
-    // ============================================================
-    function startRestTimer(seconds) {
-      stopRestTimer();
-      restTotalDuration = seconds;
-      restTimeLeft = seconds;
-      document.getElementById('restTimerBar').classList.remove('hidden');
-      updateRestTimerUI();
-      restTimerInterval = setInterval(() => {
-        restTimeLeft--;
-        if (restTimeLeft <= 0) {
-          stopRestTimer();
-          showToast('Rest complete — next set!');
-        } else {
-          updateRestTimerUI();
-        }
-      }, 1000);
-    }
-
-    function adjustRestTimer(delta) {
-      restTimeLeft = Math.max(5, restTimeLeft + delta);
-      if (restTimeLeft > restTotalDuration) restTotalDuration = restTimeLeft;
-      updateRestTimerUI();
-    }
-
-    function stopRestTimer() {
-      if (restTimerInterval) clearInterval(restTimerInterval);
-      restTimerInterval = null;
-      document.getElementById('restTimerBar').classList.add('hidden');
-    }
-
-    function updateRestTimerUI() {
-      const m = String(Math.floor(restTimeLeft / 60)).padStart(2, '0');
-      const s = String(restTimeLeft % 60).padStart(2, '0');
-      document.getElementById('restTimerDisplay').textContent = `${m}:${s}`;
-      const pct = Math.max(0, Math.min(100, (restTimeLeft / restTotalDuration) * 100));
-      document.getElementById('restTimerProgress').style.width = `${pct}%`;
-    }
-
-    function saveRestSetting() {
-      appState.defaultRestSeconds = Number(document.getElementById('defaultRestSelect').value);
-      saveState();
-      showToast(`Default rest set to ${appState.defaultRestSeconds}s`);
-    }
-
-    // ============================================================
-    // 11. PROGRESS & HISTORY TAB
-    // ============================================================
-    function computeWeeklyVolumeStats() {
-      const now = new Date();
-      const weeksMap = {};
-      appState.history.forEach((session) => {
-        const d = new Date(session.date);
-        const diffDays = Math.floor((now - d) / 86400000);
-        const weekIndex = Math.max(0, Math.floor(diffDays / 7));
-        const label = weekIndex === 0 ? 'This Wk' : `${weekIndex}w Ago`;
-        let vol = 0;
-        session.exercises.forEach((ex) => ex.sets.forEach((s) => (vol += Number(s.weight) * Number(s.reps))));
-        if (!weeksMap[weekIndex]) weeksMap[weekIndex] = { label, volume: 0, count: 0 };
-        weeksMap[weekIndex].volume += vol;
-        weeksMap[weekIndex].count += 1;
-      });
-      const sortedKeys = Object.keys(weeksMap).map(Number).sort((a, b) => b - a);
-      return {
-        thisWeekVol: weeksMap[0]?.volume || 0,
-        streakWeeks: sortedKeys.length,
-        labels: sortedKeys.map((k) => weeksMap[k].label),
-        volumes: sortedKeys.map((k) => weeksMap[k].volume),
-      };
-    }
-
-    function updateStreakBadge() {
-      const stats = computeWeeklyVolumeStats();
-      document.getElementById('streakCountText').textContent = `${stats.streakWeeks} Wk Streak`;
-    }
-
-    function renderProgressTab() {
-      const stats = computeWeeklyVolumeStats();
-      document.getElementById('kpiWeekVolume').textContent = `${stats.thisWeekVol.toLocaleString()} lbs`;
-      document.getElementById('kpiTotalSessions').textContent = appState.history.length;
-      document.getElementById('kpiStreak').textContent = `${stats.streakWeeks} Wks`;
-
-      const select = document.getElementById('chartExerciseSelect');
-      const currentVal = select.value;
-      const allEx = getAllLibraryExercises();
-      select.innerHTML = allEx.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
-      if (currentVal && allEx.some((e) => e.id === currentVal)) select.value = currentVal;
-
-      renderProgressChart();
-      renderVolumeChart(stats);
-      renderHistoryList();
-    }
-
-    function renderProgressChart() {
-      const exId = document.getElementById('chartExerciseSelect').value;
-      const entries = [...getExerciseHistory(exId)].reverse(); // chronological
-      const latestFirst = [...entries].reverse();
-
-      // Quick Stat Cards
-      const statsEl = document.getElementById('exerciseStatsRow');
-      if (entries.length === 0) {
-        statsEl.innerHTML = `<div class="col-span-full text-xs text-slate-500 text-center py-2">Log this exercise to unlock weight & rep trends.</div>`;
-      } else {
-        let bestW = 0;
-        let best1RM = 0;
-        let bestSetStr = '—';
-        entries.forEach((e) => {
-          if (e.topWeight > bestW) bestW = e.topWeight;
-          if (e.best1RM > best1RM) {
-            best1RM = e.best1RM;
-            bestSetStr = `${e.bestSet.weight}×${e.bestSet.reps}`;
-          }
-        });
-
-        let trendLabel = 'Steady';
-        let trendColor = 'text-slate-300';
-        if (entries.length >= 2) {
-          const prev = entries[entries.length - 2];
-          const curr = entries[entries.length - 1];
-          const wDiff = curr.topWeight - prev.topWeight;
-          const rDiff = curr.totalReps - prev.totalReps;
-          if (wDiff > 0) { trendLabel = `+${wDiff} lbs`; trendColor = 'text-limeAccent'; }
-          else if (rDiff > 0) { trendLabel = `+${rDiff} reps`; trendColor = 'text-cyanAccent'; }
-          else if (wDiff < 0) { trendLabel = `${wDiff} lbs`; trendColor = 'text-amber-300'; }
-        }
-
-        statsEl.innerHTML = `
-          <div class="bg-surface border border-borderSubtle rounded-xl p-2.5">
-            <p class="text-[9px] uppercase text-slate-500 font-bold">Best Weight</p>
-            <p class="font-mono text-sm font-bold text-white mt-0.5">${bestW} lbs</p>
-          </div>
-          <div class="bg-surface border border-borderSubtle rounded-xl p-2.5">
-            <p class="text-[9px] uppercase text-slate-500 font-bold">Best Set</p>
-            <p class="font-mono text-sm font-bold text-cyanAccent mt-0.5">${bestSetStr}</p>
-          </div>
-          <div class="bg-surface border border-borderSubtle rounded-xl p-2.5">
-            <p class="text-[9px] uppercase text-slate-500 font-bold">Peak Est. 1RM</p>
-            <p class="font-mono text-sm font-bold text-limeAccent mt-0.5">${best1RM} lbs</p>
-          </div>
-          <div class="bg-surface border border-borderSubtle rounded-xl p-2.5">
-            <p class="text-[9px] uppercase text-slate-500 font-bold">Sessions</p>
-            <p class="font-mono text-sm font-bold text-white mt-0.5">${entries.length}</p>
-          </div>
-          <div class="bg-surface border border-borderSubtle rounded-xl p-2.5 col-span-2 sm:col-span-1">
-            <p class="text-[9px] uppercase text-slate-500 font-bold">WoW Trend</p>
-            <p class="font-mono text-sm font-bold ${trendColor} mt-0.5">${trendLabel}</p>
-          </div>`;
-      }
-
-      const labels = entries.map((e) => {
-        const d = new Date(e.date);
-        return `${d.getMonth() + 1}/${d.getDate()}`;
-      });
-
-      // Chart A: Top Set Weight & Est. 1RM
-      const ctx = document.getElementById('progressChart').getContext('2d');
-      if (progressChartInstance) progressChartInstance.destroy();
-      progressChartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: 'Est. 1RM (lbs)',
-              data: entries.map((p) => p.best1RM),
-              borderColor: '#A3E635',
-              backgroundColor: 'rgba(163, 230, 53, 0.12)',
-              tension: 0.35,
-              fill: true,
-              pointRadius: 4,
-              pointBackgroundColor: '#A3E635',
-            },
-            {
-              label: 'Top Set Weight (lbs)',
-              data: entries.map((p) => p.topWeight),
-              borderColor: '#22D3EE',
-              backgroundColor: 'transparent',
-              borderDash: [4, 4],
-              tension: 0.35,
-              pointRadius: 3,
-              pointBackgroundColor: '#22D3EE',
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#94A3B8', font: { size: 11 } } } },
-          scales: {
-            x: { ticks: { color: '#64748B', font: { size: 10 } }, grid: { color: '#1E293B' } },
-            y: { ticks: { color: '#64748B', font: { size: 10 } }, grid: { color: '#1E293B' } },
-          },
-        },
-      });
-
-      // Chart B: Total Reps & Avg Reps/Set
-      const repsCtx = document.getElementById('repsTrendChart').getContext('2d');
-      if (repsTrendChartInstance) repsTrendChartInstance.destroy();
-      repsTrendChartInstance = new Chart(repsCtx, {
-        data: {
-          labels,
-          datasets: [
-            {
-              type: 'bar',
-              label: 'Total Reps',
-              data: entries.map((p) => p.totalReps),
-              backgroundColor: 'rgba(163, 230, 53, 0.45)',
-              borderRadius: 6,
-              yAxisID: 'y',
-            },
-            {
-              type: 'line',
-              label: 'Avg Reps / Set',
-              data: entries.map((p) => p.avgReps),
-              borderColor: '#FBBF24',
-              backgroundColor: '#FBBF24',
-              tension: 0.35,
-              pointRadius: 3,
-              yAxisID: 'y1',
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#94A3B8', font: { size: 11 } } } },
-          scales: {
-            x: { ticks: { color: '#64748B', font: { size: 10 } }, grid: { display: false } },
-            y: { position: 'left', ticks: { color: '#64748B', font: { size: 10 } }, grid: { color: '#1E293B' } },
-            y1: { position: 'right', ticks: { color: '#FBBF24', font: { size: 10 } }, grid: { display: false } },
-          },
-        },
-      });
-
-      // Session-by-Session Exercise Log Table
-      const tableEl = document.getElementById('exerciseSessionTable');
-      if (latestFirst.length === 0) {
-        tableEl.innerHTML = '';
-        return;
-      }
-      tableEl.innerHTML = `
-        <table class="w-full text-left border-collapse text-[11px]">
-          <thead>
-            <tr class="text-slate-500 border-b border-borderSubtle">
-              <th class="py-1.5 pr-2 font-bold">Date</th>
-              <th class="py-1.5 px-2 font-bold">Seq</th>
-              <th class="py-1.5 px-2 font-bold">Sets</th>
-              <th class="py-1.5 px-2 font-bold">Effort</th>
-              <th class="py-1.5 pl-2 font-bold text-right">Est. 1RM</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-borderSubtle/50">
-            ${latestFirst
-              .map((e) => {
-                const d = new Date(e.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                const setsStr = e.sets.map((s) => `${s.weight}×${s.reps}`).join(', ');
-                return `
-                  <tr>
-                    <td class="py-2 pr-2 font-mono text-slate-300 whitespace-nowrap">${d}</td>
-                    <td class="py-2 px-2 font-mono text-limeAccent font-bold">#${e.seqOrder}</td>
-                    <td class="py-2 px-2 font-mono text-slate-200">${setsStr}</td>
-                    <td class="py-2 px-2 text-slate-300">${e.dominantEffort}</td>
-                    <td class="py-2 pl-2 font-mono text-cyanAccent font-bold text-right">${e.best1RM} lbs</td>
-                  </tr>`;
-              })
-              .join('')}
-          </tbody>
-        </table>`;
-    }
-      });
-
-      const ctx = document.getElementById('progressChart').getContext('2d');
-      if (progressChartInstance) progressChartInstance.destroy();
-      progressChartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: points.map((p) => p.label),
-          datasets: [
-            {
-              label: 'Est. 1RM (lbs)',
-              data: points.map((p) => p.est1RM),
-              borderColor: '#A3E635',
-              backgroundColor: 'rgba(163, 230, 53, 0.12)',
-              tension: 0.35,
-              fill: true,
-              pointRadius: 4,
-              pointBackgroundColor: '#A3E635',
-            },
-            {
-              label: 'Top Set Weight (lbs)',
-              data: points.map((p) => p.topWeight),
-              borderColor: '#22D3EE',
-              backgroundColor: 'transparent',
-              borderDash: [4, 4],
-              tension: 0.35,
-              pointRadius: 3,
-              pointBackgroundColor: '#22D3EE',
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#94A3B8', font: { size: 11 } } } },
-          scales: {
-            x: { ticks: { color: '#64748B', font: { size: 10 } }, grid: { color: '#1E293B' } },
-            y: { ticks: { color: '#64748B', font: { size: 10 } }, grid: { color: '#1E293B' } },
-          },
-        },
-      });
-    }
-
-    function renderVolumeChart(stats) {
-      const ctx = document.getElementById('volumeChart').getContext('2d');
-      if (volumeChartInstance) volumeChartInstance.destroy();
-      volumeChartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: stats.labels,
-          datasets: [{ label: 'Volume (lbs)', data: stats.volumes, backgroundColor: 'rgba(34, 211, 238, 0.7)', borderRadius: 8 }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: '#94A3B8', font: { size: 10 } }, grid: { display: false } },
-            y: { ticks: { color: '#64748B', font: { size: 10 } }, grid: { color: '#1E293B' } },
-          },
-        },
-      });
-    }
-
-    function renderHistoryList() {
-      const container = document.getElementById('historyListContainer');
-      const query = (document.getElementById('historySearchInput')?.value || '').toLowerCase().trim();
-      const filtered = appState.history.filter((s) => {
-        if (!query) return true;
-        return s.splitName.toLowerCase().includes(query) || s.exercises.some((e) => e.name.toLowerCase().includes(query));
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="bg-card border border-borderSubtle rounded-2xl p-6 text-center text-xs text-slate-400">No matching workouts found.</div>`;
-        return;
-      }
-
-      container.innerHTML = filtered
-        .map((session) => {
-          const d = new Date(session.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-          let vol = 0;
-          session.exercises.forEach((ex) => ex.sets.forEach((s) => (vol += s.weight * s.reps)));
-          const sortedEx = [...session.exercises].sort((a, b) => (a.seqOrder || 99) - (b.seqOrder || 99));
-
-          return `
-            <details class="bg-card border border-borderSubtle rounded-2xl overflow-hidden group">
-              <summary class="p-4 flex items-center justify-between cursor-pointer list-none">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-2.5 h-2.5 rounded-full" style="background:${session.splitColor || '#A3E635'}"></span>
-                  <div>
-                    <h4 class="text-sm font-bold text-white">${session.splitName}</h4>
-                    <p class="text-[11px] text-slate-400">${d} • ${session.exercises.length} exercises</p>
-                  </div>
-                </div>
-                <div class="text-right">
-                  <p class="font-mono text-xs font-bold text-limeAccent">${vol.toLocaleString()} lbs</p>
-                  <p class="text-[10px] text-slate-500 group-open:hidden">Tap for sequence</p>
-                </div>
-              </summary>
-              <div class="px-4 pb-4 pt-1 border-t border-borderSubtle/60 space-y-2.5">
-                ${sortedEx
-                  .map(
-                    (ex, i) => `
-                  <div>
-                    <div class="flex items-center justify-between">
-                      <p class="text-xs font-semibold text-cyanAccent">
-                        <span class="font-mono text-limeAccent mr-1">#${ex.seqOrder || i + 1}</span>${ex.name}
-                      </p>
-                      ${ex.loggedAt ? `<span class="font-mono text-[10px] text-slate-500">${formatTimeShort(ex.loggedAt)}</span>` : ''}
-                    </div>
-                    <div class="flex flex-wrap gap-1.5 mt-1">
-                      ${ex.sets
-                        .map((s) => `<span class="font-mono text-[11px] bg-surface border border-borderSubtle px-2 py-0.5 rounded-lg text-slate-200">${s.weight}×${s.reps} <span class="text-slate-400">(${s.effort[0]})</span></span>`)
-                        .join('')}
-                    </div>
-                  </div>`
-                  )
-                  .join('')}
-              </div>
-            </details>`;
-        })
-        .join('');
-    }
-
-    // ============================================================
-    // 12. SPLITS MANAGEMENT & MODALS
-    // ============================================================
-    function renderSettingsTab() {
-      const container = document.getElementById('splitOverviewContainer');
-      container.innerHTML = appState.splits
-        .map(
-          (split) => `
-          <div class="bg-surface border border-borderSubtle rounded-xl p-3">
-            <div class="flex items-center justify-between mb-1.5">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full" style="background:${split.color || '#A3E635'}"></span>
-                <h4 class="text-xs font-bold text-white">${split.dayLabel}: ${split.name}</h4>
-              </div>
-              <span class="text-[10px] text-slate-400">${split.exercises.length} exercises</span>
-            </div>
-            <ul class="text-[11px] text-slate-400 space-y-1">
-              ${split.exercises.map((e) => `<li>• ${e.name} <span class="text-slate-500">(${e.equipment}, ${e.minReps}-${e.maxReps} reps)</span></li>`).join('')}
-            </ul>
-          </div>`
-        )
-        .join('');
-    }
-
-    function openAddSplitModal() {
-      document.getElementById('newSplitName').value = '';
-      document.getElementById('newSplitShort').value = '';
-      document.getElementById('addSplitModal').classList.remove('hidden');
-      document.getElementById('addSplitModal').classList.add('flex');
-    }
-
-    function closeAddSplitModal() {
-      document.getElementById('addSplitModal').classList.add('hidden');
-      document.getElementById('addSplitModal').classList.remove('flex');
-    }
-
-    function selectSplitColor(hex) {
-      newSplitColor = hex;
-      document.querySelectorAll('.color-dot').forEach((el) => {
-        el.classList.toggle('ring-2', el.dataset.color === hex);
-        el.classList.toggle('ring-white', el.dataset.color === hex);
-      });
-    }
-
-    function createCustomSplit() {
-      const name = document.getElementById('newSplitName').value.trim();
-      if (!name) {
-        showToast('Enter a name for your new day');
-        return;
-      }
-      const shortName = document.getElementById('newSplitShort').value.trim() || name.slice(0, 10);
-      const dayNum = appState.splits.length + 1;
-      const newSplit = {
-        id: `custom-split-${Date.now()}`,
-        name,
-        shortName,
-        dayLabel: `Split Day ${dayNum}`,
-        color: newSplitColor,
-        exercises: [],
-      };
-      appState.splits.push(newSplit);
-      appState.activeSplitId = newSplit.id;
-      saveState();
-      closeAddSplitModal();
-      renderWorkoutTab();
-      renderSettingsTab();
-      showToast(`Created Day ${dayNum}: ${name}!`);
-    }
-
-    function openConfirmModal(type) {
-      pendingConfirmAction = type;
-      const title = document.getElementById('confirmModalTitle');
-      const desc = document.getElementById('confirmModalDesc');
-      const btn = document.getElementById('confirmModalActionBtn');
-      if (type === 'clear') {
-        title.textContent = 'Clear All Workout History?';
-        desc.textContent = 'This erases all logged workouts so you can start completely fresh.';
-        btn.className = 'flex-1 py-2.5 rounded-xl bg-red-500 text-white text-xs font-extrabold';
-        btn.textContent = 'Clear History';
-      } else {
-        title.textContent = 'Restore 4-Week Demo Data?';
-        desc.textContent = 'This loads 4 weeks of realistic sample workouts across the calendar with varied exercise sequences.';
-        btn.className = 'flex-1 py-2.5 rounded-xl bg-cyanAccent text-obsidian text-xs font-extrabold';
-        btn.textContent = 'Restore';
-      }
-      btn.onclick = executeConfirmAction;
-      document.getElementById('confirmModal').classList.remove('hidden');
-      document.getElementById('confirmModal').classList.add('flex');
-    }
-
-    function closeConfirmModal() {
-      document.getElementById('confirmModal').classList.add('hidden');
-      document.getElementById('confirmModal').classList.remove('flex');
-    }
-
-    function executeConfirmAction() {
-      if (pendingConfirmAction === 'clear') {
-        appState.history = [];
-        appState.draftQueues = {};
-        showToast('History cleared!');
-      } else {
-        appState.splits = structuredClone(DEFAULT_SPLITS);
-        appState.history = generateSeedHistory();
-        appState.draftQueues = {};
-        showToast('4-week demo data restored!');
-      }
-      saveState();
-      updateStreakBadge();
-      closeConfirmModal();
-      renderWorkoutTab();
-      renderCalendarTab();
-      renderProgressTab();
-      renderSettingsTab();
-    }
-
-    // ============================================================
-    // 13. NAVIGATION & TOAST
-    // ============================================================
-    function switchTab(tabName) {
-      ['workout', 'calendar', 'progress', 'settings'].forEach((t) => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
-        const navBtn = document.getElementById(`nav-${t}`);
-        if (t === tabName) {
-          navBtn.classList.add('text-limeAccent');
-          navBtn.classList.remove('text-slate-400');
-        } else {
-          navBtn.classList.remove('text-limeAccent');
-          navBtn.classList.add('text-slate-400');
-        }
-      });
-      if (tabName === 'calendar') renderCalendarTab();
-      if (tabName === 'progress') renderProgressTab();
-      if (tabName === 'settings') renderSettingsTab();
-    }
-
-    let toastTimeout = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      document.getElementById('toastText').textContent = msg;
-      el.classList.remove('hidden');
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => el.classList.add('hidden'), 2800);
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      updateStreakBadge();
-      renderWorkoutTab();
-      if (!appState.onboarded) {
-        openOnboarding(true);
-      }
-    });
-  </script>
-</body>
-</html>
+        const sessions = [];
+        const pattern = [
+          { splitId: 's1', dayOffset: 32, lift: 'inc_db_press', w: 75, reps: 10, acc: 'pec_deck', a
