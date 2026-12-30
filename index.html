@@ -71,12 +71,12 @@
               0 Wk Streak
             </span>
           </div>
-          <p id="header-subtitle" class="text-[11px] text-slate-400 truncate">Planet Fitness Split • Adaptive Overload</p>
+          <p id="header-subtitle" class="text-[11px] text-slate-400 truncate">Live Session Log • Adaptive Overload</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button type="button" id="btn-open-intro" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition">
-          Setup
+          Rest Timer
         </button>
       </div>
     </div>
@@ -102,18 +102,16 @@
   <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
     <!-- WORKOUT TAB -->
     <section id="tab-workout" class="space-y-4">
-      <div class="flex items-center gap-2 overflow-x-auto pb-1" id="split-selector"></div>
-
       <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p class="text-[11px] uppercase tracking-wider font-semibold text-emerald-400" id="active-split-tag">Split Day 1</p>
-            <h2 class="text-xl font-bold text-white" id="active-split-name">Chest & Triceps</h2>
-            <p class="text-xs text-slate-400 mt-0.5" id="active-split-meta">Build as you go • Sequence tracked automatically</p>
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-emerald-400">Open Session</p>
+            <h2 class="text-xl font-bold text-white">Live Workout</h2>
+            <p class="text-xs text-slate-400 mt-0.5" id="active-split-meta">Start blank • Add lifts & log sets in any order</p>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" id="btn-load-suggested" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 transition">
-              Load Suggested
+            <button type="button" id="btn-clear-draft" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Clear Draft
             </button>
             <button type="button" id="btn-open-picker" class="text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition">
               + Add Exercise
@@ -144,7 +142,7 @@
           Finish & Save Workout
         </button>
         <p class="text-[11px] text-center text-slate-400">
-          Saves exact exercise order, edited weights/reps, effort calibration, and updates next week's adaptive targets.
+          Saves exact exercise order, logged weights/reps, effort calibration, and updates adaptive targets.
         </p>
       </div>
     </section>
@@ -173,7 +171,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold">Exercise Weight & Reps Trends</h2>
-            <p class="text-xs text-slate-400">Tracks top weight, estimated 1RM, reps, and week-over-week delta.</p>
+            <p class="text-xs text-slate-400">Tracks top weight, estimated 1RM, reps, and session-over-session delta.</p>
           </div>
           <select id="trend-exercise-select" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-medium text-white"></select>
         </div>
@@ -186,7 +184,7 @@
             <div class="h-48"><canvas id="chart-weight-1rm"></canvas></div>
           </div>
           <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
-            <div class="text-xs font-semibold text-slate-300 mb-2">Total Reps & Weekly Volume</div>
+            <div class="text-xs font-semibold text-slate-300 mb-2">Total Reps & Session Volume</div>
             <div class="h-48"><canvas id="chart-reps-volume"></canvas></div>
           </div>
         </div>
@@ -201,23 +199,11 @@
       </div>
     </section>
 
-    <!-- SPLITS TAB -->
-    <section id="tab-splits" class="hidden space-y-4">
+    <!-- DATA / BACKUP TAB -->
+    <section id="tab-data" class="hidden space-y-4">
       <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold">Splits & 5th-Day Bonus Workout</h2>
-            <p class="text-xs text-slate-400">Manage your 4-day Planet Fitness core or add a 5th/bonus day.</p>
-          </div>
-          <button type="button" id="btn-add-fifth-day" class="text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950">
-            + Add 5th Day
-          </button>
-        </div>
-        <div id="splits-manager-list" class="space-y-2.5"></div>
-      </div>
-
-      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
-        <h3 class="text-base font-bold">Backup, Benchmarks & Reset</h3>
+        <h2 class="text-base font-bold">Backup & Storage</h2>
+        <p class="text-xs text-slate-400">Everything stays local in your browser. Export a JSON backup before clearing storage.</p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button type="button" id="btn-export-json" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 border border-slate-700">
             Export JSON Backup
@@ -226,8 +212,8 @@
             Import JSON Backup
             <input type="file" id="input-import-json" accept="application/json,.json" class="hidden" />
           </label>
-          <button type="button" id="btn-reset-demo" class="px-3 py-2.5 rounded-xl bg-rose-950/70 hover:bg-rose-900/70 text-xs font-semibold text-rose-200 border border-rose-500/40">
-            Reset to 5-Wk Demo
+          <button type="button" id="btn-wipe-all" class="px-3 py-2.5 rounded-xl bg-rose-950/70 hover:bg-rose-900/70 text-xs font-semibold text-rose-200 border border-rose-500/40">
+            Wipe All Data
           </button>
         </div>
       </div>
@@ -246,8 +232,8 @@
       <button type="button" data-tab="progress" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 text-xs font-semibold">
         <span>Progress</span>
       </button>
-      <button type="button" data-tab="splits" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 text-xs font-semibold">
-        <span>Splits</span>
+      <button type="button" data-tab="data" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 text-xs font-semibold">
+        <span>Data</span>
       </button>
     </div>
   </nav>
@@ -259,51 +245,32 @@
         <h3 class="text-base font-bold">Add Exercise (Any Order)</h3>
         <button type="button" id="close-picker" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">Close</button>
       </div>
-      <input type="text" id="picker-search" placeholder="Search lifts or muscles (e.g. incline, row, lateral)..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+      <input type="text" id="picker-search" placeholder="Search lifts..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
       <div id="picker-list" class="overflow-y-auto space-y-1.5 flex-1 pr-1"></div>
       <div class="border-t border-slate-800 pt-2.5 flex gap-2">
         <input type="text" id="custom-ex-name" placeholder="Custom exercise name" class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
-        <select id="custom-ex-muscle" class="rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white">
-          <option value="Chest">Chest</option>
-          <option value="Triceps">Triceps</option>
-          <option value="Back">Back</option>
-          <option value="Biceps">Biceps</option>
-          <option value="Shoulders">Shoulders</option>
-          <option value="Traps">Traps</option>
-          <option value="Quads">Quads</option>
-          <option value="Hamstrings">Hamstrings</option>
-          <option value="Calves">Calves</option>
-          <option value="Core">Core</option>
-        </select>
         <button type="button" id="btn-add-custom-ex" class="px-3 py-2 rounded-xl bg-emerald-400 text-slate-950 text-xs font-bold">Add</button>
       </div>
     </div>
   </div>
 
-  <!-- Intro / Benchmark Setup Modal -->
+  <!-- Rest Timer Settings Modal -->
   <div id="intro-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4 max-h-[88vh] overflow-y-auto">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <p class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">Benchmark Calibration</p>
-          <h3 class="text-lg font-bold">Log Current Lifts & Rest Timer</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Seeds your initial 1RM and fatigue-aware targets. You can also keep the 5-week demo data.</p>
+          <p class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">Timer</p>
+          <h3 class="text-lg font-bold">Rest Timer Settings</h3>
         </div>
         <button type="button" id="close-intro" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">Close</button>
       </div>
-      <div class="flex items-center gap-3">
-        <label class="text-xs text-slate-300">Default Rest (sec):</label>
-        <input type="number" id="intro-rest-sec" value="90" min="30" max="300" step="15" class="w-24 rounded-xl bg-slate-950 border border-slate-700 px-3 py-1.5 text-sm font-mono text-white" />
+      <div class="flex items-center justify-between gap-3">
+        <label class="text-xs text-slate-300">Rest after logging a set (sec):</label>
+        <input type="number" id="intro-rest-sec" value="90" min="15" max="300" step="15" class="w-24 rounded-xl bg-slate-950 border border-slate-700 px-3 py-1.5 text-sm font-mono text-white" />
       </div>
-      <div id="intro-benchmarks-list" class="space-y-2"></div>
-      <div class="flex flex-wrap gap-2 pt-2">
-        <button type="button" id="btn-save-intro" class="flex-1 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold">
-          Save Benchmarks
-        </button>
-        <button type="button" id="btn-skip-intro" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
-          Use Demo Data
-        </button>
-      </div>
+      <button type="button" id="btn-save-intro" class="w-full py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold">
+        Save
+      </button>
     </div>
   </div>
 
@@ -312,100 +279,39 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'apexsplit_state_v1';
+      const STORAGE_KEY = 'apexsplit_clean_v1';
       const EFFORTS = ['Easy', 'Good', 'Hard', 'Failed'];
 
       const LIBRARY = [
-        { id: 'inc_db_press', name: 'Incline DB Press', muscle: 'Chest', inc: 5 },
-        { id: 'flat_bench', name: 'Flat Barbell / Machine Press', muscle: 'Chest', inc: 5 },
-        { id: 'pec_deck', name: 'Pec Deck Fly', muscle: 'Chest', inc: 5 },
-        { id: 'tri_pushdown', name: 'Cable Tricep Pushdown', muscle: 'Triceps', inc: 5 },
-        { id: 'oh_tri_ext', name: 'Overhead Cable Extension', muscle: 'Triceps', inc: 5 },
-        { id: 'hack_squat', name: 'Hack Squat / Leg Press', muscle: 'Quads', inc: 10 },
-        { id: 'leg_ext', name: 'Seated Leg Extension', muscle: 'Quads', inc: 5 },
-        { id: 'lying_curl', name: 'Seated / Lying Leg Curl', muscle: 'Hamstrings', inc: 5 },
-        { id: 'rdl_db', name: 'DB Romanian Deadlift', muscle: 'Hamstrings', inc: 5 },
-        { id: 'calf_raise', name: 'Seated Calf Raise', muscle: 'Calves', inc: 10 },
-        { id: 'ohp_machine', name: 'Shoulder Press Machine', muscle: 'Shoulders', inc: 5 },
-        { id: 'lat_raise_db', name: 'DB Lateral Raise', muscle: 'Shoulders', inc: 2.5 },
-        { id: 'rev_pec_deck', name: 'Reverse Pec Deck (Rear Delt)', muscle: 'Shoulders', inc: 5 },
-        { id: 'db_shrug', name: 'DB / Machine Shrugs', muscle: 'Traps', inc: 10 },
-        { id: 'lat_pulldown', name: 'Lat Pulldown', muscle: 'Back', inc: 5 },
-        { id: 'seated_row', name: 'Seated Cable Row', muscle: 'Back', inc: 5 },
-        { id: 'chest_row', name: 'Chest-Supported Row', muscle: 'Back', inc: 5 },
-        { id: 'db_curl', name: 'Incline DB Curl', muscle: 'Biceps', inc: 2.5 },
-        { id: 'hammer_curl', name: 'Cable Hammer Curl', muscle: 'Biceps', inc: 5 },
-        { id: 'cable_crunch', name: 'Cable Crunch', muscle: 'Core', inc: 5 }
+        { id: 'inc_db_press', name: 'Incline DB Press', inc: 5 },
+        { id: 'flat_bench', name: 'Flat Barbell / Machine Press', inc: 5 },
+        { id: 'pec_deck', name: 'Pec Deck Fly', inc: 5 },
+        { id: 'tri_pushdown', name: 'Cable Tricep Pushdown', inc: 5 },
+        { id: 'oh_tri_ext', name: 'Overhead Cable Extension', inc: 5 },
+        { id: 'hack_squat', name: 'Hack Squat / Leg Press', inc: 10 },
+        { id: 'leg_ext', name: 'Seated Leg Extension', inc: 5 },
+        { id: 'lying_curl', name: 'Seated / Lying Leg Curl', inc: 5 },
+        { id: 'rdl_db', name: 'DB Romanian Deadlift', inc: 5 },
+        { id: 'calf_raise', name: 'Seated Calf Raise', inc: 10 },
+        { id: 'ohp_machine', name: 'Shoulder Press Machine', inc: 5 },
+        { id: 'lat_raise_db', name: 'DB Lateral Raise', inc: 2.5 },
+        { id: 'rev_pec_deck', name: 'Reverse Pec Deck', inc: 5 },
+        { id: 'db_shrug', name: 'DB / Machine Shrugs', inc: 10 },
+        { id: 'lat_pulldown', name: 'Lat Pulldown', inc: 5 },
+        { id: 'seated_row', name: 'Seated Cable Row', inc: 5 },
+        { id: 'chest_row', name: 'Chest-Supported Row', inc: 5 },
+        { id: 'db_curl', name: 'Incline DB Curl', inc: 2.5 },
+        { id: 'hammer_curl', name: 'Cable Hammer Curl', inc: 5 },
+        { id: 'cable_crunch', name: 'Cable Crunch', inc: 5 }
       ];
 
-      function isoDaysAgo(days) {
-        const d = new Date();
-        d.setHours(12, 0, 0, 0);
-        d.setDate(d.getDate() - days);
-        return d.toISOString().slice(0, 10);
-      }
-
-      function buildDemoState() {
-        const splits = [
-          { id: 's1', name: 'Chest & Triceps', exercises: ['inc_db_press', 'pec_deck', 'tri_pushdown', 'oh_tri_ext'] },
-          { id: 's2', name: 'Legs', exercises: ['hack_squat', 'lying_curl', 'leg_ext', 'calf_raise'] },
-          { id: 's3', name: 'Shoulders & Traps', exercises: ['ohp_machine', 'lat_raise_db', 'rev_pec_deck', 'db_shrug'] },
-          { id: 's4', name: 'Back & Biceps', exercises: ['lat_pulldown', 'seated_row', 'db_curl', 'hammer_curl'] }
-        ];
-
-        const sessions = [];
-        const pattern = [
-          { splitId: 's1', dayOffset: 32, lift: 'inc_db_press', w: 75, reps: 10, acc: 'pec_deck', aw: 130, areps: 12 },
-          { splitId: 's2', dayOffset: 30, lift: 'hack_squat', w: 270, reps: 10, acc: 'lying_curl', aw: 110, areps: 12 },
-          { splitId: 's3', dayOffset: 28, lift: 'ohp_machine', w: 140, reps: 10, acc: 'lat_raise_db', aw: 25, areps: 14 },
-          { splitId: 's4', dayOffset: 26, lift: 'lat_pulldown', w: 135, reps: 10, acc: 'db_curl', aw: 32.5, areps: 11 },
-          { splitId: 's1', dayOffset: 24, lift: 'inc_db_press', w: 80, reps: 9, acc: 'pec_deck', aw: 135, areps: 12 },
-          { splitId: 's2', dayOffset: 22, lift: 'hack_squat', w: 290, reps: 9, acc: 'lying_curl', aw: 120, areps: 11 },
-          { splitId: 's3', dayOffset: 20, lift: 'ohp_machine', w: 145, reps: 10, acc: 'lat_raise_db', aw: 27.5, areps: 13 },
-          { splitId: 's4', dayOffset: 18, lift: 'lat_pulldown', w: 140, reps: 10, acc: 'db_curl', aw: 35, areps: 10 },
-          { splitId: 's1', dayOffset: 15, lift: 'inc_db_press', w: 80, reps: 10, acc: 'pec_deck', aw: 145, areps: 11 },
-          { splitId: 's2', dayOffset: 12, lift: 'hack_squat', w: 300, reps: 9, acc: 'lying_curl', aw: 125, areps: 12 },
-          { splitId: 's3', dayOffset: 9, lift: 'ohp_machine', w: 150, reps: 9, acc: 'lat_raise_db', aw: 30, areps: 12 },
-          { splitId: 's4', dayOffset: 6, lift: 'lat_pulldown', w: 145, reps: 10, acc: 'db_curl', aw: 35, areps: 11 },
-          { splitId: 's1', dayOffset: 3, lift: 'inc_db_press', w: 85, reps: 9, acc: 'pec_deck', aw: 150, areps: 12 }
-        ];
-
-        pattern.forEach((p, idx) => {
-          const sp = splits.find(s => s.id === p.splitId);
-          sessions.push({
-            id: 'demo_' + idx,
-            date: isoDaysAgo(p.dayOffset),
-            splitId: p.splitId,
-            splitName: sp ? sp.name : 'Workout',
-            entries: [
-              {
-                exerciseId: p.lift,
-                seq: 1,
-                sets: [
-                  { weight: p.w, reps: p.reps, effort: 'Good', done: true },
-                  { weight: p.w, reps: Math.max(6, p.reps - 1), effort: 'Hard', done: true }
-                ]
-              },
-              {
-                exerciseId: p.acc,
-                seq: 2,
-                sets: [
-                  { weight: p.aw, reps: p.areps, effort: 'Good', done: true },
-                  { weight: p.aw, reps: Math.max(8, p.areps - 1), effort: 'Good', done: true }
-                ]
-              }
-            ]
-          });
-        });
-
+      function buildEmptyState() {
         return {
-          settings: { restSec: 90, introCompleted: true },
+          settings: { restSec: 90 },
           customExercises: [],
-          splits,
-          activeSplitId: 's1',
           activeTab: 'workout',
           draftEntries: [],
-          sessions,
+          sessions: [],
           effortBias: {}
         };
       }
@@ -425,12 +331,12 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.splits) && Array.isArray(parsed.sessions)) {
-              return parsed;
+            if (parsed && Array.isArray(parsed.sessions) && Array.isArray(parsed.draftEntries)) {
+              return Object.assign(buildEmptyState(), parsed);
             }
           }
         } catch (_) {}
-        return buildDemoState();
+        return buildEmptyState();
       }
 
       function saveState() {
@@ -444,7 +350,7 @@
       }
 
       function getExercise(id) {
-        return allExercises().find(e => e.id === id) || { id, name: id, muscle: 'Other', inc: 5 };
+        return allExercises().find(e => e.id === id) || { id, name: id, inc: 5 };
       }
 
       function epley1RM(weight, reps) {
@@ -461,65 +367,47 @@
         toast._t = setTimeout(() => el.classList.add('hidden'), 2200);
       }
 
-      function computeAdaptiveTarget(exerciseId, entryIndex) {
+      function computeAdaptiveHint(exerciseId, entryIndex) {
         const ex = getExercise(exerciseId);
         const priorSets = [];
         state.sessions.forEach(s => {
           (s.entries || []).forEach(ent => {
             if (ent.exerciseId === exerciseId) {
               (ent.sets || []).forEach(st => {
-                if (st.weight > 0 && st.reps > 0) priorSets.push({ ...st, date: s.date });
+                if (st.weight > 0 && st.reps > 0) priorSets.push(st);
               });
             }
           });
         });
 
-        let sameMuscleDone = 0;
-        state.draftEntries.forEach((ent, idx) => {
-          if (idx !== entryIndex) {
-            const e = getExercise(ent.exerciseId);
-            if (e.muscle === ex.muscle) {
-              sameMuscleDone += (ent.sets || []).filter(s => s.done).length;
-            }
-          }
-        });
-
-        const bias = state.effortBias[ex.muscle] || 0;
-        const fatiguePenalty = Math.min(0.18, entryIndex * 0.03 + sameMuscleDone * 0.025 + bias * 0.03);
-
-        if (!priorSets.length) {
-          return { sets: 3, weight: 45, reps: 10, reason: 'Baseline seed — log sets to calibrate.' };
-        }
+        if (!priorSets.length) return null;
 
         const latest = priorSets[priorSets.length - 1];
-        const baseWeight = latest.weight;
-        let targetWeight = baseWeight;
-        let targetReps = latest.reps;
+        const inc = ex.inc || 5;
+        let weight = latest.weight;
+        let reps = latest.reps;
 
         if (latest.effort === 'Easy' && latest.reps >= 10) {
-          targetWeight = baseWeight + (ex.inc || 5);
-          targetReps = 8;
+          weight = latest.weight + inc;
+          reps = 8;
         } else if (latest.effort === 'Good' && latest.reps >= 12) {
-          targetWeight = baseWeight + (ex.inc || 5);
-          targetReps = 9;
+          weight = latest.weight + inc;
+          reps = 9;
         } else if (latest.effort === 'Failed') {
-          targetWeight = Math.max(ex.inc || 5, baseWeight - (ex.inc || 5));
-          targetReps = 8;
+          weight = Math.max(inc, latest.weight - inc);
+          reps = 8;
         } else {
-          targetReps = Math.min(15, latest.reps + 1);
+          reps = Math.min(15, latest.reps + 1);
         }
 
-        const adjustedWeight = Math.max(
-          ex.inc || 5,
-          Math.round((targetWeight * (1 - fatiguePenalty)) / (ex.inc || 5)) * (ex.inc || 5)
-        );
-        const recommendedSets = entryIndex >= 3 || sameMuscleDone >= 6 ? 2 : 3;
+        const bias = state.effortBias[exerciseId] || 0;
+        const fatigueMult = Math.max(0.82, 1 - Math.min(0.18, entryIndex * 0.03 + bias * 0.03));
+        const adjWeight = Math.max(inc, Math.round((weight * fatigueMult) / inc) * inc);
 
         return {
-          sets: recommendedSets,
-          weight: adjustedWeight,
-          reps: targetReps,
-          reason: `Pos #${entryIndex + 1}, ${sameMuscleDone} prior ${ex.muscle} sets, last ${latest.weight}×${latest.reps} (${latest.effort}).`
+          weight: adjWeight,
+          reps,
+          reason: `Last: ${latest.weight}×${latest.reps} (${latest.effort})`
         };
       }
 
@@ -534,11 +422,11 @@
       }
 
       function renderHeader() {
-        const activeSplit = state.splits.find(s => s.id === state.activeSplitId) || state.splits[0];
-        document.getElementById('header-subtitle').textContent =
-          `${state.splits.length}-Day Split • ${activeSplit ? activeSplit.name : 'Workout'}`;
-        const weeks = Math.min(12, Math.max(1, Math.floor(state.sessions.length / 3)));
+        const count = state.sessions.length;
+        const weeks = count ? Math.min(52, Math.max(1, Math.ceil(count / 3))) : 0;
         document.getElementById('streak-badge').textContent = `${weeks} Wk Streak`;
+        document.getElementById('header-subtitle').textContent =
+          count ? `${count} logged session${count === 1 ? '' : 's'} • Adaptive Overload` : 'Live Session Log • Start Blank';
       }
 
       function renderTabs() {
@@ -554,39 +442,10 @@
 
         if (state.activeTab === 'calendar') renderCalendar();
         if (state.activeTab === 'progress') renderProgress();
-        if (state.activeTab === 'splits') renderSplitsManager();
       }
 
       function renderWorkout() {
         renderHeader();
-        const selector = document.getElementById('split-selector');
-        selector.innerHTML = '';
-        state.splits.forEach((sp, i) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          const active = sp.id === state.activeSplitId;
-          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition ' +
-            (active ? 'bg-emerald-400 text-slate-950 border-emerald-400' : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700');
-          btn.textContent = `Day ${i + 1}: ${sp.name}`;
-          btn.addEventListener('click', () => {
-            state.activeSplitId = sp.id;
-            saveState();
-            renderWorkout();
-          });
-          selector.appendChild(btn);
-        });
-
-        const sp = state.splits.find(s => s.id === state.activeSplitId) || state.splits[0];
-        if (sp) {
-          const idx = state.splits.indexOf(sp);
-          document.getElementById('active-split-tag').textContent = `Split Day ${idx + 1}`;
-          document.getElementById('active-split-name').textContent = sp.name;
-          const last = [...state.sessions].reverse().find(sess => sess.splitId === sp.id);
-          document.getElementById('active-split-meta').textContent = last
-            ? `Last trained: ${last.date} • Build in any order`
-            : 'Not logged yet • Build in any order';
-        }
-
         ensureDraftSeq();
         const list = document.getElementById('active-exercises-list');
         list.innerHTML = '';
@@ -595,9 +454,18 @@
         let totalVol = 0;
         const seqTags = [];
 
+        if (!state.draftEntries.length) {
+          list.innerHTML = `
+            <div class="rounded-2xl bg-slate-900/60 border border-dashed border-slate-800 p-6 text-center space-y-1">
+              <p class="text-sm font-semibold text-slate-200">No exercises in this session yet</p>
+              <p class="text-xs text-slate-400">Tap <span class="text-emerald-400 font-semibold">+ Add Exercise</span> to build your workout as you go.</p>
+            </div>
+          `;
+        }
+
         state.draftEntries.forEach((ent, eIdx) => {
           const ex = getExercise(ent.exerciseId);
-          const target = computeAdaptiveTarget(ent.exerciseId, eIdx);
+          const hint = computeAdaptiveHint(ent.exerciseId, eIdx);
           if (ent.seq) seqTags.push(`#${ent.seq} ${ex.name.split(' ')[0]}`);
 
           const card = document.createElement('div');
@@ -607,22 +475,17 @@
           header.className = 'flex items-start justify-between gap-2';
           header.innerHTML = `
             <div>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
                   ${ent.seq ? 'SEQ #' + ent.seq : 'QUEUED'}
                 </span>
                 <h3 class="text-sm font-bold text-white">${ex.name}</h3>
-                <span class="text-[11px] text-slate-400">${ex.muscle}</span>
               </div>
-              <p class="text-[11px] text-emerald-300/90 mt-1">
-                Smart Target: <strong>${target.sets} × ${target.weight} lb × ${target.reps}</strong>
-                <span class="text-slate-400">(${target.reason})</span>
-              </p>
+              ${hint ? `<p class="text-[11px] text-emerald-300/90 mt-1">Adaptive Target: <strong>${hint.weight} lb × ${hint.reps}</strong> <span class="text-slate-400">(${hint.reason})</span></p>` : ''}
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button type="button" data-move="${eIdx},-1" class="px-2 py-1 rounded bg-slate-800 text-xs text-slate-300">↑</button>
               <button type="button" data-move="${eIdx},1" class="px-2 py-1 rounded bg-slate-800 text-xs text-slate-300">↓</button>
-              <button type="button" data-apply-target="${eIdx}" class="px-2 py-1 rounded bg-cyan-500/20 text-cyan-200 text-[11px] font-semibold">Apply</button>
               <button type="button" data-remove-entry="${eIdx}" class="px-2 py-1 rounded bg-rose-950/60 text-rose-300 text-xs">×</button>
             </div>
           `;
@@ -642,12 +505,12 @@
               <div class="col-span-1 text-center font-mono text-xs text-slate-400">${sIdx + 1}</div>
               <div class="col-span-4 flex items-center gap-1">
                 <button type="button" data-step="${eIdx},${sIdx},weight,-${ex.inc || 5}" class="w-6 h-7 rounded bg-slate-800 text-xs font-bold">−</button>
-                <input type="number" data-edit="${eIdx},${sIdx},weight" value="${st.weight}" class="w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-center font-mono text-xs text-white num" />
+                <input type="number" data-edit="${eIdx},${sIdx},weight" placeholder="lb" value="${st.weight ?? ''}" class="w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-center font-mono text-xs text-white num" />
                 <button type="button" data-step="${eIdx},${sIdx},weight,${ex.inc || 5}" class="w-6 h-7 rounded bg-slate-800 text-xs font-bold">+</button>
               </div>
               <div class="col-span-3 flex items-center gap-1">
                 <button type="button" data-step="${eIdx},${sIdx},reps,-1" class="w-5 h-7 rounded bg-slate-800 text-xs font-bold">−</button>
-                <input type="number" data-edit="${eIdx},${sIdx},reps" value="${st.reps}" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-1 text-center font-mono text-xs text-white num" />
+                <input type="number" data-edit="${eIdx},${sIdx},reps" placeholder="reps" value="${st.reps ?? ''}" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-1 text-center font-mono text-xs text-white num" />
                 <button type="button" data-step="${eIdx},${sIdx},reps,1" class="w-5 h-7 rounded bg-slate-800 text-xs font-bold">+</button>
               </div>
               <div class="col-span-2">
@@ -669,10 +532,15 @@
           const addSetBtn = document.createElement('button');
           addSetBtn.type = 'button';
           addSetBtn.className = 'w-full py-1.5 rounded-xl border border-dashed border-slate-700 text-xs text-slate-300 hover:border-emerald-400/50';
-          addSetBtn.textContent = '+ Add Working Set';
+          addSetBtn.textContent = '+ Log Set';
           addSetBtn.addEventListener('click', () => {
-            const prev = ent.sets[ent.sets.length - 1] || { weight: target.weight, reps: target.reps, effort: 'Good' };
-            ent.sets.push({ weight: prev.weight, reps: prev.reps, effort: prev.effort, done: false });
+            const prev = ent.sets[ent.sets.length - 1];
+            ent.sets.push({
+              weight: prev ? prev.weight : (hint ? hint.weight : ''),
+              reps: prev ? prev.reps : (hint ? hint.reps : ''),
+              effort: prev ? prev.effort : 'Good',
+              done: false
+            });
             saveState();
             renderWorkout();
           });
@@ -686,7 +554,6 @@
         document.getElementById('live-volume').textContent = `${totalVol.toLocaleString()} lb`;
         document.getElementById('live-sequence-preview').textContent = seqTags.length ? seqTags.join(' → ') : 'None yet';
 
-        // Wire card controls
         list.querySelectorAll('[data-move]').forEach(btn => {
           btn.addEventListener('click', () => {
             const [idx, dir] = btn.dataset.move.split(',').map(Number);
@@ -708,19 +575,6 @@
           });
         });
 
-        list.querySelectorAll('[data-apply-target]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const idx = Number(btn.dataset.applyTarget);
-            const t = computeAdaptiveTarget(state.draftEntries[idx].exerciseId, idx);
-            state.draftEntries[idx].sets = Array.from({ length: t.sets }, () => ({
-              weight: t.weight, reps: t.reps, effort: 'Good', done: false
-            }));
-            saveState();
-            renderWorkout();
-            toast('Applied adaptive target');
-          });
-        });
-
         list.querySelectorAll('[data-step]').forEach(btn => {
           btn.addEventListener('click', () => {
             const [eIdx, sIdx, field, delta] = btn.dataset.step.split(',');
@@ -734,7 +588,7 @@
         list.querySelectorAll('[data-edit]').forEach(inp => {
           inp.addEventListener('change', () => {
             const [eIdx, sIdx, field] = inp.dataset.edit.split(',');
-            state.draftEntries[Number(eIdx)].sets[Number(sIdx)][field] = Math.max(0, Number(inp.value) || 0);
+            state.draftEntries[Number(eIdx)].sets[Number(sIdx)][field] = inp.value === '' ? '' : Math.max(0, Number(inp.value) || 0);
             saveState();
             renderWorkout();
           });
@@ -823,8 +677,8 @@
           grid.appendChild(btn);
         }
 
-        if (selectedCalDate && byDate[selectedCalDate]) {
-          renderCalendarDetail(selectedCalDate, byDate[selectedCalDate]);
+        if (selectedCalDate) {
+          renderCalendarDetail(selectedCalDate, byDate[selectedCalDate] || []);
         }
       }
 
@@ -844,13 +698,13 @@
           const ex = getExercise(ent.exerciseId);
           const setsHTML = (ent.sets || []).map((st, sIdx) => {
             if (!isEditing) {
-              return `<span class="inline-block font-mono text-[11px] px-2 py-0.5 rounded bg-slate-950 border border-slate-800 mr-1 mb-1">${st.weight}×${st.reps} (${st.effort})</span>`;
+              return `<span class="inline-block font-mono text-[11px] px-2 py-0.5 rounded bg-slate-950 border border-slate-800 mr-1 mb-1">${st.weight || 0}×${st.reps || 0} (${st.effort})</span>`;
             }
             return `
               <div class="flex items-center gap-1.5 mb-1">
-                <input type="number" data-sess-edit="${sess.id},${eIdx},${sIdx},weight" value="${st.weight}" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs font-mono text-white" />
+                <input type="number" data-sess-edit="${sess.id},${eIdx},${sIdx},weight" value="${st.weight ?? ''}" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs font-mono text-white" />
                 <span class="text-xs text-slate-500">×</span>
-                <input type="number" data-sess-edit="${sess.id},${eIdx},${sIdx},reps" value="${st.reps}" class="w-14 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs font-mono text-white" />
+                <input type="number" data-sess-edit="${sess.id},${eIdx},${sIdx},reps" value="${st.reps ?? ''}" class="w-14 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs font-mono text-white" />
                 <select data-sess-effort="${sess.id},${eIdx},${sIdx}" class="bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs text-slate-200">
                   ${EFFORTS.map(ef => `<option value="${ef}" ${st.effort === ef ? 'selected' : ''}>${ef}</option>`).join('')}
                 </select>
@@ -859,7 +713,7 @@
           }).join('');
           return `
             <div class="rounded-xl bg-slate-950/60 border border-slate-800/80 p-2.5">
-              <div class="text-xs font-semibold text-white mb-1">#${ent.seq || eIdx + 1} ${ex.name} <span class="text-slate-400 font-normal">(${ex.muscle})</span></div>
+              <div class="text-xs font-semibold text-white mb-1">#${ent.seq || eIdx + 1} ${ex.name}</div>
               <div>${setsHTML}</div>
             </div>
           `;
@@ -868,10 +722,7 @@
         return `
           <div class="space-y-2.5 border-b border-slate-800 last:border-b-0 pb-3 last:pb-0">
             <div class="flex items-center justify-between">
-              <div>
-                <div class="text-sm font-bold text-white">${sess.splitName}</div>
-                <div class="text-xs text-slate-400">${sess.date}</div>
-              </div>
+              <div class="text-xs text-slate-400 font-mono">${sess.date}</div>
               <button type="button" data-toggle-edit-session="${sess.id}" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300">
                 ${isEditing ? 'Done Editing' : 'Edit Workout'}
               </button>
@@ -896,7 +747,7 @@
             const [sId, eIdx, sIdx, field] = inp.dataset.sessEdit.split(',');
             const sess = state.sessions.find(s => s.id === sId);
             if (!sess) return;
-            sess.entries[Number(eIdx)].sets[Number(sIdx)][field] = Math.max(0, Number(inp.value) || 0);
+            sess.entries[Number(eIdx)].sets[Number(sIdx)][field] = inp.value === '' ? '' : Math.max(0, Number(inp.value) || 0);
             saveState();
           });
         });
@@ -913,9 +764,10 @@
 
       function renderProgress() {
         const sel = document.getElementById('trend-exercise-select');
-        const currentVal = sel.value || 'inc_db_press';
-        sel.innerHTML = allExercises().map(e => `<option value="${e.id}">${e.name}</option>`).join('');
-        sel.value = currentVal;
+        const exList = allExercises();
+        const currentVal = sel.value || (exList[0] && exList[0].id) || '';
+        sel.innerHTML = exList.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+        if (currentVal) sel.value = currentVal;
 
         const exId = sel.value;
         const points = [];
@@ -974,35 +826,10 @@
         const histList = document.getElementById('history-list');
         const sorted = [...state.sessions].sort((a, b) => b.date.localeCompare(a.date));
         document.getElementById('history-count').textContent = `${sorted.length} sessions`;
-        histList.innerHTML = sorted.map(sess =>
-          `<div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3">${renderSessionCardHTML(sess, editingSessionId === sess.id)}</div>`
-        ).join('');
+        histList.innerHTML = sorted.length
+          ? sorted.map(sess => `<div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3">${renderSessionCardHTML(sess, editingSessionId === sess.id)}</div>`).join('')
+          : '<p class="text-xs text-slate-400">No workouts saved yet.</p>';
         wireSessionEditHandlers(histList);
-      }
-
-      function renderSplitsManager() {
-        const box = document.getElementById('splits-manager-list');
-        box.innerHTML = state.splits.map((sp, i) => `
-          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs text-emerald-400 font-semibold">Day ${i + 1}</div>
-              <div class="text-sm font-bold text-white">${sp.name}</div>
-              <div class="text-[11px] text-slate-400">${(sp.exercises || []).map(id => getExercise(id).name).join(', ')}</div>
-            </div>
-            ${i >= 4 ? `<button type="button" data-del-split="${sp.id}" class="text-xs px-2.5 py-1 rounded bg-rose-950 text-rose-300">Remove</button>` : ''}
-          </div>
-        `).join('');
-        box.querySelectorAll('[data-del-split]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.splits = state.splits.filter(s => s.id !== btn.dataset.delSplit);
-            if (!state.splits.some(s => s.id === state.activeSplitId)) {
-              state.activeSplitId = state.splits[0].id;
-            }
-            saveState();
-            renderSplitsManager();
-            renderWorkout();
-          });
-        });
       }
 
       function openPicker() {
@@ -1010,23 +837,25 @@
         modal.classList.remove('hidden');
         const list = document.getElementById('picker-list');
         const q = (document.getElementById('picker-search').value || '').toLowerCase();
-        const items = allExercises().filter(e => e.name.toLowerCase().includes(q) || e.muscle.toLowerCase().includes(q));
+        const items = allExercises().filter(e => e.name.toLowerCase().includes(q));
         list.innerHTML = items.map(e => `
           <button type="button" data-pick-ex="${e.id}" class="w-full text-left px-3 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 flex items-center justify-between">
             <span class="text-xs font-semibold text-white">${e.name}</span>
-            <span class="text-[11px] text-cyan-300">${e.muscle}</span>
           </button>
         `).join('');
         list.querySelectorAll('[data-pick-ex]').forEach(btn => {
           btn.addEventListener('click', () => {
             const exId = btn.dataset.pickEx;
-            const t = computeAdaptiveTarget(exId, state.draftEntries.length);
+            const hint = computeAdaptiveHint(exId, state.draftEntries.length);
             state.draftEntries.push({
               exerciseId: exId,
               seq: null,
-              sets: Array.from({ length: t.sets }, () => ({
-                weight: t.weight, reps: t.reps, effort: 'Good', done: false
-              }))
+              sets: [{
+                weight: hint ? hint.weight : '',
+                reps: hint ? hint.reps : '',
+                effort: 'Good',
+                done: false
+              }]
             });
             saveState();
             modal.classList.add('hidden');
@@ -1034,24 +863,6 @@
             toast('Added exercise');
           });
         });
-      }
-
-      function openIntro() {
-        document.getElementById('intro-rest-sec').value = state.settings.restSec || 90;
-        const seeds = ['inc_db_press', 'hack_squat', 'ohp_machine', 'lat_pulldown', 'db_curl'];
-        document.getElementById('intro-benchmarks-list').innerHTML = seeds.map(id => {
-          const ex = getExercise(id);
-          return `
-            <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-950 border border-slate-800 p-2.5">
-              <span class="text-xs font-semibold text-white">${ex.name}</span>
-              <div class="flex items-center gap-1.5">
-                <input type="number" data-bench-w="${id}" placeholder="lb" class="w-20 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs font-mono text-white" />
-                <input type="number" data-bench-r="${id}" value="10" class="w-14 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs font-mono text-white" />
-              </div>
-            </div>
-          `;
-        }).join('');
-        document.getElementById('intro-modal').classList.remove('hidden');
       }
 
       // Event wiring
@@ -1067,66 +878,49 @@
       document.getElementById('close-picker').addEventListener('click', () => document.getElementById('picker-modal').classList.add('hidden'));
       document.getElementById('picker-search').addEventListener('input', openPicker);
 
+      document.getElementById('btn-clear-draft').addEventListener('click', () => {
+        state.draftEntries = [];
+        saveState();
+        renderWorkout();
+        toast('Draft cleared');
+      });
+
       document.getElementById('btn-add-custom-ex').addEventListener('click', () => {
         const name = document.getElementById('custom-ex-name').value.trim();
         if (!name) return;
-        const muscle = document.getElementById('custom-ex-muscle').value;
         const id = 'custom_' + Date.now();
-        state.customExercises.push({ id, name, muscle, inc: 5 });
+        state.customExercises.push({ id, name, inc: 5 });
         document.getElementById('custom-ex-name').value = '';
         saveState();
         openPicker();
         toast('Custom exercise saved');
       });
 
-      document.getElementById('btn-load-suggested').addEventListener('click', () => {
-        const sp = state.splits.find(s => s.id === state.activeSplitId) || state.splits[0];
-        if (!sp) return;
-        state.draftEntries = (sp.exercises || []).map((exId, idx) => {
-          const t = computeAdaptiveTarget(exId, idx);
-          return {
-            exerciseId: exId,
-            seq: null,
-            sets: Array.from({ length: t.sets }, () => ({
-              weight: t.weight, reps: t.reps, effort: 'Good', done: false
-            }))
-          };
-        });
-        saveState();
-        renderWorkout();
-        toast('Loaded suggested split');
-      });
-
       document.getElementById('btn-save-workout').addEventListener('click', () => {
         const entries = state.draftEntries
-          .filter(e => (e.sets || []).some(s => s.done || s.weight > 0))
+          .filter(e => (e.sets || []).some(s => s.done || Number(s.weight) > 0 || Number(s.reps) > 0))
           .map((e, i) => ({ ...e, seq: e.seq || i + 1 }));
         if (!entries.length) {
           toast('Log at least one set first');
           return;
         }
-        const sp = state.splits.find(s => s.id === state.activeSplitId) || state.splits[0];
         const today = new Date().toISOString().slice(0, 10);
         state.sessions.push({
           id: 'sess_' + Date.now(),
           date: today,
-          splitId: sp ? sp.id : 's1',
-          splitName: sp ? sp.name : 'Workout',
           entries
         });
 
-        // Calibrate effort bias
         entries.forEach(ent => {
-          const muscle = getExercise(ent.exerciseId).muscle;
           const efforts = (ent.sets || []).map(s => s.effort);
-          if (efforts.includes('Failed')) state.effortBias[muscle] = (state.effortBias[muscle] || 0) + 1;
-          else if (efforts.every(ef => ef === 'Easy')) state.effortBias[muscle] = Math.max(-2, (state.effortBias[muscle] || 0) - 1);
+          if (efforts.includes('Failed')) state.effortBias[ent.exerciseId] = (state.effortBias[ent.exerciseId] || 0) + 1;
+          else if (efforts.every(ef => ef === 'Easy')) state.effortBias[ent.exerciseId] = Math.max(-2, (state.effortBias[ent.exerciseId] || 0) - 1);
         });
 
         state.draftEntries = [];
         saveState();
         renderWorkout();
-        toast('Workout saved & targets updated');
+        toast('Workout saved');
       });
 
       document.querySelectorAll('[data-rest-adj]').forEach(btn => {
@@ -1151,19 +945,6 @@
 
       document.getElementById('trend-exercise-select').addEventListener('change', renderProgress);
 
-      document.getElementById('btn-add-fifth-day').addEventListener('click', () => {
-        const idx = state.splits.length + 1;
-        const name = prompt('Name for bonus workout day:', idx === 5 ? 'Arms & Core' : `Bonus Day ${idx}`);
-        if (!name || !name.trim()) return;
-        const id = 's_' + Date.now();
-        state.splits.push({ id, name: name.trim(), exercises: ['db_curl', 'tri_pushdown', 'cable_crunch'] });
-        state.activeSplitId = id;
-        saveState();
-        renderSplitsManager();
-        renderWorkout();
-        toast(`Added ${name.trim()}`);
-      });
-
       document.getElementById('btn-export-json').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -1181,8 +962,8 @@
         reader.onload = () => {
           try {
             const imported = JSON.parse(reader.result);
-            if (imported && Array.isArray(imported.splits) && Array.isArray(imported.sessions)) {
-              state = imported;
+            if (imported && Array.isArray(imported.sessions)) {
+              state = Object.assign(buildEmptyState(), imported);
               saveState();
               renderWorkout();
               renderTabs();
@@ -1195,46 +976,24 @@
         reader.readAsText(file);
       });
 
-      document.getElementById('btn-reset-demo').addEventListener('click', () => {
-        state = buildDemoState();
+      document.getElementById('btn-wipe-all').addEventListener('click', () => {
+        state = buildEmptyState();
         saveState();
         renderWorkout();
         renderTabs();
-        toast('Demo data restored');
+        toast('All data wiped');
       });
 
-      document.getElementById('btn-open-intro').addEventListener('click', openIntro);
-      document.getElementById('close-intro').addEventListener('click', () => document.getElementById('intro-modal').classList.add('hidden'));
-      document.getElementById('btn-skip-intro').addEventListener('click', () => {
-        state.settings.introCompleted = true;
-        saveState();
-        document.getElementById('intro-modal').classList.add('hidden');
+      document.getElementById('btn-open-intro').addEventListener('click', () => {
+        document.getElementById('intro-rest-sec').value = state.settings.restSec || 90;
+        document.getElementById('intro-modal').classList.remove('hidden');
       });
+      document.getElementById('close-intro').addEventListener('click', () => document.getElementById('intro-modal').classList.add('hidden'));
       document.getElementById('btn-save-intro').addEventListener('click', () => {
-        state.settings.restSec = Math.max(30, Number(document.getElementById('intro-rest-sec').value) || 90);
-        const seeded = [];
-        document.querySelectorAll('[data-bench-w]').forEach(inp => {
-          const exId = inp.dataset.benchW;
-          const w = Number(inp.value) || 0;
-          const r = Number(document.querySelector(`[data-bench-r="${exId}"]`).value) || 10;
-          if (w > 0) {
-            seeded.push({ exerciseId: exId, seq: seeded.length + 1, sets: [{ weight: w, reps: r, effort: 'Good', done: true }] });
-          }
-        });
-        if (seeded.length) {
-          state.sessions.push({
-            id: 'bench_' + Date.now(),
-            date: new Date().toISOString().slice(0, 10),
-            splitId: state.splits[0].id,
-            splitName: 'Benchmark Seed',
-            entries: seeded
-          });
-        }
-        state.settings.introCompleted = true;
+        state.settings.restSec = Math.max(15, Number(document.getElementById('intro-rest-sec').value) || 90);
         saveState();
         document.getElementById('intro-modal').classList.add('hidden');
-        renderWorkout();
-        toast('Benchmarks saved');
+        toast('Timer updated');
       });
 
       renderWorkout();
