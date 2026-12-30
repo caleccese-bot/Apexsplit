@@ -131,6 +131,34 @@
           </div>
           <div id="routines-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
+        <!-- Optional Bodyweight & Protein Check-In -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider font-semibold text-emerald-400">Adaptive Context</p>
+              <h3 class="text-sm font-bold text-white">Bodyweight &amp; Protein Check-In</h3>
+            </div>
+            <span id="checkin-status" class="text-[11px] font-mono text-slate-400">215 lb • 150g P</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">Weight (lb)</label>
+              <input type="number" id="checkin-weight" step="0.5" placeholder="215" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs font-mono text-white num" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">Protein (g)</label>
+              <input type="number" id="checkin-protein" step="5" placeholder="150" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs font-mono text-white num" />
+            </div>
+            <div class="flex items-end">
+              <button type="button" id="btn-save-checkin" class="w-full py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold transition">
+                Save
+              </button>
+            </div>
+          </div>
+          <p id="checkin-rec-note" class="text-[11px] text-slate-400">
+            Target ~200 lb cut • Recovery bias adjusts overload hints when protein &lt; 0.65× bodyweight.
+          </p>
+        </div>
       </div>
 
       <!-- Stage 2: Focus / Muscle Group Selection -->
@@ -554,7 +582,11 @@
           draftEntries: [],
           draftCardio: [],
           sessions: [],
-          effortBias: {}
+          effortBias: {},
+          profile: { weightLb: 215, targetWeightLb: 200, proteinTargetG: 150 },
+          checkIns: [], // [{ date, weightLb, proteinG }]
+          exerciseRestSec: {}, // { [exerciseId]: seconds }
+          sessionNotes: {} // { [sessionId]: string }
         };
       }
 
@@ -729,13 +761,18 @@
         }
 
         const bias = state.effortBias[exerciseId] || 0;
-        const fatigueMult = Math.max(0.82, 1 - Math.min(0.18, entryIndex * 0.03 + bias * 0.03));
+        const latestCheckIn = (state.checkIns || []).slice().sort((a, b) => b.date.localeCompare(a.date))[0];
+        const curWt = latestCheckIn ? Number(latestCheckIn.weightLb) : Number((state.profile && state.profile.weightLb) || 215);
+        const curProt = latestCheckIn ? Number(latestCheckIn.proteinG) : Number((state.profile && state.profile.proteinTargetG) || 150);
+        const lowProtein = curWt > 0 && curProt > 0 && curProt < curWt * 0.65;
+        const recoveryPenalty = lowProtein ? 1 : 0;
+        const fatigueMult = Math.max(0.8, 1 - Math.min(0.2, entryIndex * 0.03 + (bias + recoveryPenalty) * 0.03));
         const adjWeight = Math.max(inc, Math.round((weight * fatigueMult) / inc) * inc);
 
         return {
           weight: adjWeight,
           reps,
-          reason: `Prev: ${latest.weight}×${latest.reps} (${latest.effort})`
+          reason: `Prev: ${latest.weight}×${latest.reps} (${latest.effort})${lowProtein ? ' • low-P guard' : ''}`
         };
       }
 
@@ -847,7 +884,40 @@
               };
             });
             saveState();
-            renderWorkout();
+            function renderCheckInCard() {
+        const latest = (state.checkIns || []).slice().sort((a, b) => b.date.localeCompare(a.date))[0];
+        const wt = latest ? latest.weightLb : ((state.profile && state.profile.weightLb) || 215);
+        const prot = latest ? latest.proteinG : ((state.profile && state.profile.proteinTargetG) || 150);
+        const wInp = document.getElementById('checkin-weight');
+        const pInp = document.getElementById('checkin-protein');
+        const stEl = document.getElementById('checkin-status');
+        const noteEl = document.getElementById('checkin-rec-note');
+        if (wInp && !wInp.value) wInp.value = wt;
+        if (pInp && !pInp.value) pInp.value = prot;
+        if (stEl) stEl.textContent = `${wt} lb • ${prot}g P`;
+        if (noteEl) {
+          const target = (state.profile && state.profile.targetWeightLb) || 200;
+          const lowP = wt > 0 && prot > 0 && prot < wt * 0.65;
+          noteEl.textContent = lowP
+            ? `Protein is below 0.65× bodyweight (${wt} lb) — adaptive overload is applying a recovery guard.`
+            : `Target ${target} lb cut • Protein supports full adaptive overload progression.`;
+        }
+      }
+
+      document.getElementById('btn-save-checkin').addEventListener('click', () => {
+        const wt = Number(document.getElementById('checkin-weight').value) || 0;
+        const prot = Number(document.getElementById('checkin-protein').value) || 0;
+        if (!wt && !prot) return;
+        const today = new Date().toISOString().slice(0, 10);
+        state.checkIns = (state.checkIns || []).filter(c => c.date !== today);
+        state.checkIns.push({ date: today, weightLb: wt || 215, proteinG: prot || 150 });
+        state.profile = Object.assign(state.profile || {}, { weightLb: wt || 215, proteinTargetG: prot || 150 });
+        saveState();
+        renderCheckInCard();
+        toast('Check-in saved');
+      });
+
+      renderWorkout();
             toast(`Loaded ${rt.name}`);
           });
         });
@@ -904,6 +974,7 @@
         clearInterval(elapsedInterval);
         if (state.sessionPhase === 'idle') {
           renderRoutinesList();
+          renderCheckInCard();
           return;
         }
         if (state.sessionPhase === 'setup') {
@@ -971,6 +1042,12 @@
               </button>
               <button type="button" data-toggle-tags="${eIdx}" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-amber-300">
                 + Tag
+              </button>
+              <button type="button" data-rest-override="${ent.exerciseId}" title="Per-exercise rest timer (sec)" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-emerald-300">
+                ${((state.exerciseRestSec && state.exerciseRestSec[ent.exerciseId]) || state.settings.restSec || 90)}s
+              </button>
+              <button type="button" data-repeat-last="${eIdx}" title="Repeat last session sets" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200">
+                Repeat
               </button>
               <button type="button" data-swap-ex="${eIdx}" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">Swap</button>
               <button type="button" data-move="${eIdx},-1" class="px-2 py-1 rounded bg-slate-800 text-xs text-slate-300">↑</button>
@@ -1044,9 +1121,12 @@
             }
 
             const prevSet = lastSess && lastSess.sets[sIdx] ? lastSess.sets[sIdx] : null;
+            const prevSet = lastSess && lastSess.sets[sIdx] ? lastSess.sets[sIdx] : null;
             const prevLabel = prevSet && (Number(prevSet.weight) > 0 || Number(prevSet.reps) > 0)
               ? `Last: ${prevSet.weight || 0}×${prevSet.reps || 0}`
               : '';
+            const deltaW = prevSet && w > 0 && Number(prevSet.weight) > 0 ? w - Number(prevSet.weight) : 0;
+            const deltaLabel = deltaW !== 0 ? `${deltaW > 0 ? '+' : ''}${deltaW} lb` : '';
 
             const row = document.createElement('div');
             row.className = 'bg-slate-950/70 border border-slate-800/80 rounded-xl p-2 space-y-1.5';
@@ -1081,9 +1161,9 @@
                   ${(ent.sets || []).length > 1 ? `<button type="button" data-del-set="${eIdx},${sIdx}" class="px-1.5 py-1.5 rounded-lg text-[11px] text-slate-400 hover:text-rose-300">×</button>` : ''}
                 </div>
               </div>
-              ${(prevLabel || isPR || sType !== 'work') ? `
+              ${(prevLabel || deltaLabel || isPR || sType !== 'work') ? `
                 <div class="flex items-center justify-between px-1 text-[10px]">
-                  <span class="font-mono text-slate-400">${prevLabel}</span>
+                  <span class="font-mono text-slate-400">${prevLabel}${deltaLabel ? ` <strong class="${deltaW > 0 ? 'text-emerald-300' : 'text-amber-300'}">(${deltaLabel})</strong>` : ''}</span>
                   <div class="flex items-center gap-1.5">
                     ${sType === 'warmup' ? '<span class="text-amber-300 font-semibold">Warm-up (excluded from 1RM)</span>' : ''}
                     ${sType === 'drop' ? '<span class="text-purple-300 font-semibold">Drop Set</span>' : ''}
@@ -1100,6 +1180,9 @@
           footerActions.innerHTML = `
             <button type="button" data-add-set="${eIdx}" class="flex-1 py-1.5 rounded-xl border border-dashed border-slate-700 text-xs text-slate-300 hover:border-emerald-400/50">
               + Add Set
+            </button>
+            <button type="button" data-copy-prev-set="${eIdx}" class="px-3 py-1.5 rounded-xl border border-slate-800 bg-slate-950/60 text-xs font-semibold text-cyan-300 hover:border-cyan-500/40">
+              Copy Prev
             </button>
             ${eIdx < state.draftEntries.length - 1 ? `
               <button type="button" data-toggle-superset="${eIdx}" class="px-3 py-1.5 rounded-xl border text-xs font-semibold ${
@@ -1294,11 +1377,81 @@
               ensureDraftSeq();
               // Skip automatic rest timer on warm-up sets or the first exercise of a superset pair
               if (isWorkingSet(st) && !ent.supersetWithNext) {
-                startRestTimer(state.settings.restSec || 90);
+                const exRest = (state.exerciseRestSec && state.exerciseRestSec[ent.exerciseId]) || state.settings.restSec || 90;
+                startRestTimer(exRest);
               }
             }
             saveState();
             renderWorkout();
+          });
+        });
+
+        list.querySelectorAll('[data-rest-override]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const exId = btn.dataset.restOverride;
+            const cur = (state.exerciseRestSec && state.exerciseRestSec[exId]) || state.settings.restSec || 90;
+            const val = prompt('Rest timer for this exercise (seconds):', String(cur));
+            if (val === null) return;
+            const sec = Math.max(15, Math.min(600, Number(val) || cur));
+            state.exerciseRestSec = state.exerciseRestSec || {};
+            state.exerciseRestSec[exId] = sec;
+            saveState();
+            renderWorkout();
+            toast(`Rest set to ${sec}s`);
+          });
+        });
+
+        list.querySelectorAll('[data-repeat-last]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const eIdx = Number(btn.dataset.repeatLast);
+            const ent = state.draftEntries[eIdx];
+            const last = getLastSessionSets(ent.exerciseId);
+            if (!last || !last.sets.length) {
+              toast('No previous session to repeat');
+              return;
+            }
+            ent.sets = last.sets.map(s => ({
+              setType: s.setType || 'work',
+              weight: s.weight ?? '',
+              reps: s.reps ?? '',
+              effort: s.effort || 'Good',
+              done: false
+            }));
+            saveState();
+            renderWorkout();
+            toast('Repeated last session sets');
+          });
+        });
+
+        list.querySelectorAll('[data-copy-prev-set]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const eIdx = Number(btn.dataset.copyPrevSet);
+            const ent = state.draftEntries[eIdx];
+            const prev = ent.sets[ent.sets.length - 1];
+            ent.sets.push({
+              setType: prev ? (prev.setType || 'work') : 'work',
+              weight: prev ? prev.weight : '',
+              reps: prev ? prev.reps : '',
+              effort: prev ? prev.effort : 'Good',
+              done: false
+            });
+            saveState();
+            renderWorkout();
+            toast('Copied previous set');
+          });
+        });
+
+        // Select-all-on-focus + Enter-to-next-field for fast numeric logging
+        const editInputs = Array.from(list.querySelectorAll('input[data-edit]'));
+        editInputs.forEach((inp, idx) => {
+          inp.addEventListener('focus', () => inp.select());
+          inp.addEventListener('keydown', ev => {
+            if (ev.key === 'Enter') {
+              ev.preventDefault();
+              inp.dispatchEvent(new Event('change'));
+              const next = editInputs[idx + 1];
+              if (next) next.focus();
+            }
           });
         });
 
@@ -1390,6 +1543,15 @@
           if (restRemaining <= 0) {
             clearInterval(restInterval);
             bar.classList.add('hidden');
+            try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (_) {}
+            try {
+              const ctx = new (window.AudioContext || window.webkitAudioContext)();
+              const osc = ctx.createOscillator();
+              osc.frequency.value = 880;
+              osc.connect(ctx.destination);
+              osc.start();
+              setTimeout(() => { osc.stop(); ctx.close(); }, 180);
+            } catch (_) {}
           }
           restRemaining -= 1;
         };
@@ -1505,6 +1667,12 @@
               </button>
             </div>
             <div class="space-y-2">${entriesHTML}${cardioHTML}</div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <input type="text" data-sess-note="${sess.id}" value="${((state.sessionNotes && state.sessionNotes[sess.id]) || '').replace(/"/g, '&quot;')}" placeholder="Session note (energy, sleep, soreness)..." class="flex-1 rounded-lg bg-slate-950/70 border border-slate-800 px-2.5 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-500" />
+              <button type="button" data-dup-session="${sess.id}" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-400 text-emerald-300 hover:text-slate-950 border border-emerald-500/30 shrink-0">
+                Duplicate
+              </button>
+            </div>
           </div>
         `;
       }
@@ -1535,6 +1703,41 @@
             if (!sess) return;
             sess.entries[Number(eIdx)].sets[Number(sIdx)].effort = sel.value;
             saveState();
+          });
+        });
+        container.querySelectorAll('[data-sess-note]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            state.sessionNotes = state.sessionNotes || {};
+            state.sessionNotes[inp.dataset.sessNote] = inp.value.trim();
+            saveState();
+            toast('Session note saved');
+          });
+        });
+        container.querySelectorAll('[data-dup-session]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sess = state.sessions.find(s => s.id === btn.dataset.dupSession);
+            if (!sess) return;
+            state.sessionPhase = 'active';
+            state.sessionStartedAt = Date.now();
+            state.sessionFocus = [...(sess.focus || [])];
+            state.draftCardio = [];
+            state.draftEntries = (sess.entries || []).map(ent => ({
+              exerciseId: ent.exerciseId,
+              mods: [...(ent.mods || [])],
+              supersetWithNext: !!ent.supersetWithNext,
+              seq: null,
+              sets: (ent.sets || []).map(st => ({
+                setType: st.setType || 'work',
+                weight: st.weight ?? '',
+                reps: st.reps ?? '',
+                effort: st.effort || 'Good',
+                done: false
+              }))
+            }));
+            state.activeTab = 'workout';
+            saveState();
+            renderTabs();
+            toast('Duplicated workout into live session');
           });
         });
       }
